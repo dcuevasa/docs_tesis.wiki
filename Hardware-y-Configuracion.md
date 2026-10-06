@@ -1,12 +1,5 @@
 # Hardware y Configuración Experimental
 
-> **Plataforma Física, Sensores, Cinemática y Entorno de Simulación**  
-> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
-
-La validación empírica de esta arquitectura se fundamenta en un banco de pruebas de bajo costo y alta accesibilidad, integrando el brazo robótico **SO-101**, visión multimodal RGB-D y simulación física en **MuJoCo**.
-
----
-
 ## 🦾 1. Brazo Robótico SO-101
 
 El SO-101 es un manipulador de código abierto con 6 grados de libertad (6 DoF), accionado por servomotores serie con encoders magnéticos:
