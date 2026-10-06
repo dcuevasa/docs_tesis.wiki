@@ -1,13 +1,5 @@
 # Guía de Ejecución: Suite `scripts/coffee`
 
-> **Manual de Uso y Operación de Scripts**  
-> Directorio local: [`scripts/coffee/`](file:///home/sinfonia/Documents/experiments/python_experiments/mujoco_lerobot/scripts/coffee)  
-> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
-
-La suite `scripts/coffee` representa el entorno experimental donde se articulan todos los repositorios del proyecto. Contiene los lanzadores Bash organizados por etapas del flujo de trabajo: configuración, calibración, teleoperación asistida por visión, grabación de datasets, anotación y particionado en subtareas.
-
----
-
 ## 🛠️ 1. Configuración de Hardware y Entorno
 
 Antes de cualquier operación, se debe verificar la conectividad de los actuadores y sensores.
