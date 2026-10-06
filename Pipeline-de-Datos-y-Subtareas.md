@@ -1,12 +1,5 @@
 # Pipeline de Datos y Subtareas
 
-> **Ciclo de Vida Completo del Dato: De la Teleoperación a los Micro-Expertos**  
-> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
-
-El éxito de una arquitectura jerárquica de mezcla de expertos radica en la calidad, consistencia y granularidad de los datos que alimentan a cada micro-modelo. A diferencia de los enfoques monolíticos donde se graba una tarea completa de principio a fin y se entrena una sola red, nuestro flujo de trabajo descompone rigurosamente las trayectorias en **habilidades atómicas (*subtasks*)**.
-
----
-
 ## 🔄 El Ciclo de Vida del Dato en 6 Fases
 
 ```mermaid
