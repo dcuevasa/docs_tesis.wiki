@@ -55,8 +55,8 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 
 Explore los capítulos detallados de esta wiki:
 
-1. [**Arquitectura del Sistema**](Arquitectura-del-Sistema.md) — Análisis detallado del orquestador, micro-expertos, model swapping vs. LoRA switching y flujo de inferencia.
-2. [**Ecosistema y Repositorios**](Ecosistema-y-Repositorios.md) — Ficha técnica de cada repositorio de GitHub, arquitectura interna, CLIs e instalación.
-3. [**Pipeline de Datos y Subtareas**](Pipeline-de-Datos-y-Subtareas.md) — Ciclo de vida del dato: teleoperación, detección de visión, anotación temporal, corte en subtareas y poda.
-4. [**Guía de Scripts Coffee**](Guia-de-Scripts-Coffee.md) — Manual paso a paso de ejecución de los scripts en `scripts/coffee/`.
-5. [**Hardware y Configuración Experimental**](Hardware-y-Configuracion.md) — Especificaciones del brazo SO-101, cámaras RealSense D435i / Arducam, puertos seriales y simulación MuJoCo.
+1. [**Arquitectura del Sistema**](https://github.com/dcuevasa/docs_tesis/wiki/Arquitectura-del-Sistema) — Análisis detallado del orquestador, micro-expertos, model swapping vs. LoRA switching y flujo de inferencia.
+2. [**Ecosistema y Repositorios**](https://github.com/dcuevasa/docs_tesis/wiki/Ecosistema-y-Repositorios) — Ficha técnica de cada repositorio de GitHub, arquitectura interna, CLIs e instalación.
+3. [**Pipeline de Datos y Subtareas**](https://github.com/dcuevasa/docs_tesis/wiki/Pipeline-de-Datos-y-Subtareas) — Ciclo de vida del dato: teleoperación, detección de visión, anotación temporal, corte en subtareas y poda.
+4. [**Guía de Scripts Coffee**](https://github.com/dcuevasa/docs_tesis/wiki/Guia-de-Scripts-Coffee) — Manual paso a paso de ejecución de los scripts en `scripts/coffee/`.
+5. [**Hardware y Configuración Experimental**](https://github.com/dcuevasa/docs_tesis/wiki/Hardware-y-Configuracion) — Especificaciones del brazo SO-101, cámaras RealSense D435i / Arducam, puertos seriales y simulación MuJoCo.
