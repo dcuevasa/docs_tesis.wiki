@@ -43,7 +43,7 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 
 | Repositorio | Enlace GitHub | Rol en el Proyecto |
 | :--- | :--- | :--- |
-| **`FLAG-Embodied-data`** | [FLAGlab/FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data) | Grabación con SO-101, preprocesamiento, poda (`prune_dataset.py`) y partición de datasets en subtareas (`split_dataset.py`). |
+| **`FLAG-Embodied-data`** | [FLAGlab/FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data) ([scripts](https://github.com/FLAGlab/FLAG-Embodied-data/tree/main/scripts)) | Grabación con SO-101, preprocesamiento, suite de teleoperación, poda (`prune_dataset.py`) y partición de datasets en subtareas (`split_dataset.py`). |
 | **`lerobot-vision-detector`** | [dcuevasa/lerobot-vision-detector](https://github.com/dcuevasa/lerobot-vision-detector) | Wrapper de visión multi-cámara en tiempo real con YOLO (Bbox, Seg, Open-Vocab) y aumentación offline de datasets. |
 | **`lerobot-dataset-visualizer`** | [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer) | Aplicación web interactiva (Next.js + FastAPI) para visualización 3D, inspección de trayectorias y anotación de subtareas en Hugging Face Hub. |
 | **`lerobot_teleoperator_so101_ik`** | [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik) | Teleoperación por Cinemática Inversa (IK) en 3D (Viser + Pyroki) y wrapper de hardware `so101_physical_wrapped` (EE pose y profundidad). |
@@ -58,5 +58,5 @@ Explore los capítulos detallados de esta wiki:
 1. [**Arquitectura del Sistema**](https://github.com/dcuevasa/docs_tesis/wiki/Arquitectura-del-Sistema) — Análisis detallado del orquestador, micro-expertos, model swapping vs. LoRA switching y flujo de inferencia.
 2. [**Ecosistema y Repositorios**](https://github.com/dcuevasa/docs_tesis/wiki/Ecosistema-y-Repositorios) — Ficha técnica de cada repositorio de GitHub, arquitectura interna, CLIs e instalación.
 3. [**Pipeline de Datos y Subtareas**](https://github.com/dcuevasa/docs_tesis/wiki/Pipeline-de-Datos-y-Subtareas) — Ciclo de vida del dato: teleoperación, detección de visión, anotación temporal, corte en subtareas y poda.
-4. [**Guía de Scripts Coffee**](https://github.com/dcuevasa/docs_tesis/wiki/Guia-de-Scripts-Coffee) — Manual paso a paso de ejecución de los scripts en `scripts/coffee/`.
+4. [**Guía de Scripts (FLAG-Embodied-data)**](https://github.com/dcuevasa/docs_tesis/wiki/Guia-de-Scripts-Coffee) — Manual paso a paso de ejecución de la suite de scripts centralizada en [FLAG-Embodied-data/scripts](https://github.com/FLAGlab/FLAG-Embodied-data/tree/main/scripts).
 5. [**Hardware y Configuración Experimental**](https://github.com/dcuevasa/docs_tesis/wiki/Hardware-y-Configuracion) — Especificaciones del brazo SO-101, cámaras RealSense D435i / Arducam, puertos seriales y simulación MuJoCo.

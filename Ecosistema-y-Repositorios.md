@@ -9,6 +9,7 @@
 * `lerobot_record_sim.py`: Pipeline equivalente para captura interactiva en entornos virtuales MuJoCo con reset configurable de escena.
 * `split_dataset.py`: **Pilar del esquema de micro-expertos.** Analiza las anotaciones temporales creadas en el visualizador (`meta/lerobot_annotations.json` o columnas parquet de lenguaje) y divide un dataset compuesto en múltiples subdatasets específicos por subtarea (ej. `so101-mug-pick`, `so101-mug-place`), creando y subiendo los nuevos repositorios a Hugging Face.
 * `prune_dataset.py`: Limpieza y optimización de datasets existentes. Permite eliminar canales no deseados (ej. remover matrices de profundidad o poses cartesianas) para adaptar el formato a lo requerido por políticas como ACT o Diffusion Policy.
+* [`scripts/`](https://github.com/FLAGlab/FLAG-Embodied-data/tree/main/scripts): Suite centralizada de lanzadores Bash para configuración de hardware, calibración de motores, teleoperación asistida por visión (cajas, segmentación y vocabulario abierto), captura de datasets y particionado en subtareas.
 
 ---
 
