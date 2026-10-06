@@ -1,11 +1,5 @@
 # Proyecto de Grado: Hierarchical Mixture of Experts for Generalized Robotic Manipulation
 
-> **Arquitectura Jerárquica de Mezcla de Expertos para Manipulación Robótica Generalizada**  
-> Trabajo de Grado — Ingeniería de Sistemas y Computación / Robótica  
-> Proyecto desarrollado con soporte del ecosistema LeRobot, brazo robótico SO-101 e interfaces multimodales.
-
----
-
 ## 📌 1. Visión General del Proyecto
 
 Los modelos robóticos de Inteligencia Artificial actuales basados en **VLA (*Vision-Language-Action*) monolíticos** intentan resolver la percepción, el razonamiento de alto nivel y el control motor continuo de bajo nivel dentro de una **única red neuronal gigante**. Aunque atractivos a nivel conceptual, presentan tres limitaciones críticas para su despliegue en entornos reales y hardware accesible:
@@ -57,19 +51,7 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 
 ---
 
-## ☕ 4. Caso Práctico: Suite `scripts/coffee`
-
-En la carpeta [`scripts/coffee`](file:///home/sinfonia/Documents/experiments/python_experiments/mujoco_lerobot/scripts/coffee) se implementa y valida todo el flujo metodológico para la tarea compleja de preparación de café (manipulación de tazas, cápsulas, agarre de cinta y accionamiento):
-
-* Calibración de motores Leader y Follower.
-* Teleoperación directa Leader-Follower y mediante Cinemática Inversa (IK).
-* Teleoperación asistida con detección en vivo (YOLO Bbox, Open-Vocabulary con YOLO-World, y Máscaras de segmentación de tazas).
-* Grabación de datasets sincronizados con subida directa a Hugging Face Hub.
-* Anotación visual temporal de subtareas y particionado automático en subdatasets de micro-expertos.
-
----
-
-## 📚 5. Navegación de la Documentación
+## 📚 4. Navegación de la Documentación
 
 Explore los capítulos detallados de esta wiki:
 
