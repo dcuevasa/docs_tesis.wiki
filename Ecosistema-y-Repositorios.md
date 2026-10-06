@@ -1,0 +1,119 @@
+# Ecosistema y Repositorios
+
+> **Catálogo de Repositorios de Código y Módulos de Software**  
+> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
+
+El proyecto está diseñado como un ecosistema modular de componentes reutilizables, construidos alrededor de la librería abierta [LeRobot](https://github.com/huggingface/lerobot) de Hugging Face. A continuación se detallan los repositorios que integran la plataforma.
+
+---
+
+## 📦 1. FLAG-Embodied-data
+* **Repositorio en GitHub:** [FLAGlab/FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data)
+* **Objetivo:** Captura, ingestión, preprocesamiento y partición de datasets robóticos tanto en hardware real (SO-101) como en simulación (MuJoCo).
+
+### Módulos y Scripts Clave:
+* `lerobot_record_physical.py`: Script principal de grabación en hardware físico. Soporta teleoperación Leader-Follower, captura sincronizada de múltiples cámaras (Intel RealSense y cámaras USB), inyección de end-effector pose, canales de profundidad, descarte interactivo de episodios y carga automática al Hugging Face Hub.
+* `lerobot_record_sim.py`: Pipeline equivalente para captura interactiva en entornos virtuales MuJoCo con reset configurable de escena.
+* `split_dataset.py`: **Pilar del esquema de micro-expertos.** Analiza las anotaciones temporales creadas en el visualizador (`meta/lerobot_annotations.json` o columnas parquet de lenguaje) y divide un dataset compuesto en múltiples subdatasets específicos por subtarea (ej. `so101-mug-pick`, `so101-mug-place`), creando y subiendo los nuevos repositorios a Hugging Face.
+* `prune_dataset.py`: Limpieza y optimización de datasets existentes. Permite eliminar canales no deseados (ej. remover matrices de profundidad o poses cartesianas) para adaptar el formato a lo requerido por políticas como ACT o Diffusion Policy.
+
+---
+
+## 👁️ 2. lerobot-vision-detector
+* **Repositorio en GitHub:** [dcuevasa/lerobot-vision-detector](https://github.com/dcuevasa/lerobot-vision-detector)
+* **Objetivo:** Puente entre modelos de visión por computador profunda (YOLO Bounding Boxes, YOLO Segmentation y YOLO-World Open-Vocabulary) y el ecosistema LeRobot.
+
+### Capacidades Principales:
+1. **Envoltorio en Tiempo Real (`MultiCameraVisionWrapper`):**  
+   Interpreta múltiples flujos de cámara y aplica inferencia visual en tiempo real. Permite envolver únicamente cámaras específicas (por ejemplo, detectar la taza en la cámara cenital `cam_high` mientras se preserva intacta la cámara de muñeca `cam_wrist`).
+2. **Aumentación Offline de Datasets (`lerobot-vision-augment`):**  
+   Procesa datasets pregrabados de LeRobot para sobreescribir o generar nuevas secuencias de video con detecciones o segmentaciones aplicadas.
+3. **Puntos de Entrada CLI:**
+   * `lerobot-vision-teleoperate`: Teleoperación con overlay de detección/segmentación en tiempo real.
+   * `lerobot-vision-record`: Grabación directa de episodios con observaciones ya detectadas o segmentadas.
+   * `lerobot-vision-eval`: Evaluación en vivo de políticas motrices donde la política recibe observaciones visuales procesadas.
+   * `lerobot-vision-list-classes`: Inspección de clases detectables en modelos preentrenados (COCO / YOLO-World).
+
+---
+
+## 📊 3. lerobot-dataset-visualizer
+* **Repositorio en GitHub:** [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer)
+* **Objetivo:** Suite web integral para la inspección visual, análisis estadístico de teleoperación y anotación temporal/espacial de datasets de LeRobot (formatos v2.0, v2.1 y v3.0).
+
+### Arquitectura Técnica:
+* **Frontend:** Desarrollado en Next.js 15, React 19, TypeScript y Tailwind CSS, gestionado con el empaquetador **Bun**. Incluye:
+  * Reproductor de video multi-cámara sincronizado con gráficos de telemetría articular (posiciones, velocidades, esfuerzos).
+  * Visor 3D URDF con renderizado de la trayectoria del efector final (*trail rendering*) compatible con el brazo SO-101.
+  * Panel de control de calidad (*Action Insights* y *Filtering Panel*) para detectar episodios con movimientos bruscos o paradas muertas.
+  * Panel de Anotaciones: Creación de subtareas atómicas (`subtask`), planes de alto nivel (`plan`), memorias, y preguntas/respuestas visuales (VQA) con dibujo interactivo de *bounding boxes* y *keypoints* sobre el video.
+* **Backend:** Servicio FastAPI en Python (`backend/app.py`, ejecutado en el puerto `7861`) responsable de reescribir archivos Parquet locales y sincronizar los metadatos directamente contra Hugging Face Hub (`/api/push_to_hub`).
+
+---
+
+## 🕹️ 4. lerobot_teleoperator_so101_ik
+* **Repositorio en GitHub:** [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik)
+* **Objetivo:** Plugin de teleoperación mediante Cinemática Inversa (IK) en entorno web 3D y envoltorio avanzado de hardware para el SO-101.
+
+### Componentes Clave:
+* `so101_ik_teleop.py`: Servidor web local basado en [Viser](https://viser.studio/) que expone una interfaz 3D con un manipulador (*gizmo*) interactivo. El usuario arrastra el efector final en el espacio cartesiano y el solucionador cinemático [Pyroki](https://github.com/chungmin99/pyroki) calcula los ángulos articulares requeridos en tiempo real.
+* `so101physicalwrapper.py`: Registra la subclase de robot `so101_physical_wrapped` en LeRobot. Envuelve el driver base del SO-101 e inyecta dinámicamente en el espacio de observaciones:
+  * Cinemática directa del efector final: coordenadas cartesianas (`ee_pos_x`, `ee_pos_y`, `ee_pos_z`) y cuaternión de orientación (`ee_quat_x`, `ee_quat_y`, `ee_quat_z`, `ee_quat_w`).
+  * Telemetría de profundidad calibrada de la cámara RealSense D435i (`cam_high_depth` y mapa de color `cam_high_depth_vis`).
+
+---
+
+## 🤖 5. Repositorios Complementarios del Ecosistema
+
+* **`lerobot_robot_so101_mujoco`:**  
+  [SinfonIAUniandes/lerobot_robot_so101_mujoco](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco) — Entorno de simulación física en MuJoCo para el brazo SO-101, modelado con mallas de alta precisión y límites articulares realistas.
+* **`lerobot_teleoperator_so101_haptic`:**  
+  [SinfonIAUniandes/lerobot_teleoperator_so101_haptic](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_haptic) — Interfaz de teleoperación con retroalimentación háptica y de fuerza.
+* **`lerobot_teleoperator_so101_vuer`:**  
+  [SinfonIAUniandes/lerobot_teleoperator_so101_vuer](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_vuer) — Interfaz de teleoperación inmersiva web basada en WebXR / Vuer.
+
+---
+
+## 🗺️ Mapa de Dependencias entre Módulos
+
+```mermaid
+flowchart TD
+    subgraph Hardware_Real_o_Sim ["1. Hardware & Entorno"]
+        SO101["Brazo SO-101 (Leader & Follower)"]
+        MuJoCo["Simulador MuJoCo (lerobot_robot_so101_mujoco)"]
+        Cameras["RealSense D435i + Arducam OV9281"]
+    end
+
+    subgraph Teleoperacion_y_Control ["2. Control & Wrappers"]
+        IK["lerobot_teleoperator_so101_ik\n(Pyroki + Viser + so101_physical_wrapped)"]
+        VisionDetector["lerobot-vision-detector\n(MultiCameraVisionWrapper)"]
+    end
+
+    subgraph Grabacion_y_Datasets ["3. Grabación & Curación"]
+        FlagData["FLAG-Embodied-data\n(lerobot_record_physical.py)"]
+        Prune["FLAG-Embodied-data\n(prune_dataset.py)"]
+    end
+
+    subgraph Anotacion_y_Division ["4. Anotación & Descomposición"]
+        Visualizer["lerobot-dataset-visualizer\n(Next.js + FastAPI)"]
+        Split["FLAG-Embodied-data\n(split_dataset.py)"]
+    end
+
+    subgraph Hub_y_Modelos ["5. Entrenamiento & Despliegue"]
+        HFHub[("Hugging Face Hub\nDatasets')]
+        ACT["Micro-Expertos (ACT / Diffusion Policy)"]
+        Orchestrator["Orquestador VLM"]
+    end
+
+    SO101 --> IK
+    MuJoCo --> IK
+    Cameras --> VisionDetector
+    IK --> FlagData
+    VisionDetector --> FlagData
+    FlagData --> HFHub
+    HFHub --> Visualizer
+    Visualizer -->|Anotaciones de Subtareas| Split
+    Split -->|Datasets por Subtarea| HFHub
+    HFHub --> Prune
+    Prune --> ACT
+    ACT --> Orchestrator
+```
