@@ -29,12 +29,12 @@ graph TD
 
 ### Componentes Principales
 
-### 🧠 A. Orquestador de Alto Nivel (VLM / LLM + Detector Visual)
+### A. Orquestador de Alto Nivel (VLM / LLM + Detector Visual)
 * **Responsabilidad:** Razonamiento estratégico, planificación de tareas, resolución de ambigüedad y supervisión del progreso.
 * **Módulo de Visión:** Incorpora detectores rápidos (como YOLOv8, YOLO-World y modelos de segmentación por instancias). Identifica las coordenadas espaciales, cajas delimitadoras (*bounding boxes*) o máscaras de segmentación de los objetos relevantes.
 * **Lógica del Orquestador:** El VLM recibe la instrucción del usuario (ej. *"prepara un café"*), observa las detecciones en la escena, desglosa la tarea en un grafo de subtareas atómicas y despacha la ejecución invocando herramientas (*Tools / Function Calling*).
 
-### 🦾 B. Micro-Expertos de Bajo Nivel (Políticas VLA / ACT / Diffusion de Subtareas)
+### B. Micro-Expertos de Bajo Nivel (Políticas VLA / ACT / Diffusion de Subtareas)
 * **Responsabilidad:** Control dinámico fino y ejecución de trayectorias articulares en tiempo real.
 * **Aislamiento Perceptual:** El micro-experto no necesita procesar toda la escena visual desordenada. Se le suministra la observación recortada o enmascarada del objeto objetivo (aislado por el detector).
 * **Especialización:** Cada micro-experto es una política ligera (ej. entrenada con Action Chunking with Transformers - ACT, o Diffusion Policy) especializada en una única acción elemental (ej. `agarrar_taza`, `mover_hacia_cafetera`, `presionar_boton`).

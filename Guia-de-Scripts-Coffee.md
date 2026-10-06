@@ -1,6 +1,6 @@
 # Guía de Ejecución: Suite `scripts/coffee`
 
-## 🛠️ 1. Configuración de Hardware y Entorno
+## 1. Configuración de Hardware y Entorno
 
 Antes de cualquier operación, se debe verificar la conectividad de los actuadores y sensores.
 
@@ -27,7 +27,7 @@ bash scripts/coffee/set_variables.sh
 
 ---
 
-## ⚖️ 2. Calibración de Brazos
+## 2. Calibración de Brazos
 
 Cada vez que se reconectan los brazos o cambian las condiciones iniciales, es obligatorio verificar la calibración cero.
 
@@ -45,7 +45,7 @@ Cada vez que se reconectan los brazos o cambian las condiciones iniciales, es ob
 
 ---
 
-## 🎮 3. Modos de Teleoperación
+## 3. Modos de Teleoperación
 
 ### A. Teleoperación Clásica Leader-Follower
 * `simple_teleop_coffee.sh`: Teleoperación básica articular directa entre líder y esclavo (sin cámaras).
@@ -77,7 +77,7 @@ Permite teleoperar mientras el pipeline de visión detecta o enmascara objetos d
 
 ---
 
-## 🔴 4. Grabación de Datasets
+## 4. Grabación de Datasets
 
 ### A. Prueba de Grabación Local
 `test_custom_record.sh`: Ejecuta una grabación de prueba local (sin subir a la nube) con el wrapper de hardware extendido `so101_physical_wrapped`:
@@ -98,7 +98,7 @@ Parámetros configurables en `set_variables.sh`:
 
 ---
 
-## 🏷️ 5. Flujo de Anotación y Generación de Subtareas
+## 5. Flujo de Anotación y Generación de Subtareas
 
 Una vez capturado el dataset con la tarea de café, se procede a su segmentación en subtareas:
 

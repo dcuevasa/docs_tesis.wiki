@@ -1,15 +1,15 @@
 # Pipeline de Datos y Subtareas
 
-## 🔄 El Ciclo de Vida del Dato en 6 Fases
+## El Ciclo de Vida del Dato en 6 Fases
 
 ```mermaid
 flowchart TD
-    Fase1["<b>Fase 1: Demostración & Grabación</b><br/>Teleoperación Leader-Follower o IK<br/>Captura RGB-D + Muñeca + EE Pose"]
-    Fase2["<b>Fase 2: Aislamiento Visual</b><br/>Detección / Segmentación YOLO<br/>Overlays de Bounding Boxes o Máscaras"]
-    Fase3["<b>Fase 3: Anotación Temporal</b><br/>lerobot-dataset-visualizer<br/>Marcado de límites inicio/fin de subtareas"]
-    Fase4["<b>Fase 4: Descomposición Automática</b><br/>split_dataset.py (FLAG-Embodied-data)<br/>Extracción de subdatasets independientes"]
-    Fase5["<b>Fase 5: Poda & Normalización</b><br/>prune_dataset.py<br/>Filtrado de canales para ACT / Diffusion"]
-    Fase6["<b>Fase 6: Entrenamiento & Despliegue</b><br/>Entrenamiento de micro-políticas aisladas<br/>Registro en el catálogo de herramientas del VLM"]
+    Fase1["Fase 1: Demostración y Grabación<br/>Teleoperación Leader-Follower o IK<br/>Captura RGB-D + Muñeca + EE Pose"]
+    Fase2["Fase 2: Aislamiento Visual<br/>Detección / Segmentación YOLO<br/>Overlays de Bounding Boxes o Máscaras"]
+    Fase3["Fase 3: Anotación Temporal<br/>lerobot-dataset-visualizer<br/>Marcado de límites inicio/fin de subtareas"]
+    Fase4["Fase 4: Descomposición Automática<br/>split_dataset.py (FLAG-Embodied-data)<br/>Extracción de subdatasets independientes"]
+    Fase5["Fase 5: Poda y Normalización<br/>prune_dataset.py<br/>Filtrado de canales para ACT / Diffusion"]
+    Fase6["Fase 6: Entrenamiento y Despliegue<br/>Entrenamiento de micro-políticas aisladas<br/>Registro en el catálogo de herramientas del VLM"]
 
     Fase1 --> Fase2
     Fase2 --> Fase3
@@ -20,7 +20,7 @@ flowchart TD
 
 ---
 
-## 📹 Fase 1: Demostración Humana y Teleoperación
+## Fase 1: Demostración Humana y Teleoperación
 
 La captura de demostraciones expertas se ejecuta sobre el brazo SO-101 mediante dos modalidades operativas:
 
@@ -39,7 +39,7 @@ Cada cuadro del dataset almacena:
 
 ---
 
-## 🎯 Fase 2: Aislamiento Visual con `lerobot-vision-detector`
+## Fase 2: Aislamiento Visual con `lerobot-vision-detector`
 
 Para que los micro-expertos no sufran de ambigüedad visual en mesas con desorden, las observaciones visuales son condicionadas:
 
@@ -48,7 +48,7 @@ Para que los micro-expertos no sufran de ambigüedad visual en mesas con desorde
 
 ---
 
-## 🏷️ Fase 3: Anotación Temporal en `lerobot-dataset-visualizer`
+## Fase 3: Anotación Temporal en `lerobot-dataset-visualizer`
 
 Una vez el dataset es subido a Hugging Face Hub (o almacenado localmente), el equipo de investigación utiliza la interfaz web de [`lerobot-dataset-visualizer`](https://github.com/dcuevasa/lerobot-dataset-visualizer):
 
@@ -61,7 +61,7 @@ Una vez el dataset es subido a Hugging Face Hub (o almacenado localmente), el eq
 
 ---
 
-## ✂️ Fase 4: Partición Automatizada con `split_dataset.py`
+## Fase 4: Partición Automatizada con `split_dataset.py`
 
 El script `split_dataset.py` de [`FLAG-Embodied-data`](https://github.com/FLAGlab/FLAG-Embodied-data) toma el dataset maestro y las anotaciones generadas:
 
@@ -83,7 +83,7 @@ python FLAG-Embodied-data/split_dataset.py \
 
 ---
 
-## 🧹 Fase 5: Poda de Datos con `prune_dataset.py`
+## Fase 5: Poda de Datos con `prune_dataset.py`
 
 Antes de entrenar un micro-modelo (como ACT), es indispensable que el espacio de estados coincida exactamente con las entradas esperadas por la red neuronal.
 
@@ -94,7 +94,7 @@ El script `prune_dataset.py` permite:
 
 ---
 
-## 🚀 Fase 6: Entrenamiento de Micro-Expertos y Despliegue
+## Fase 6: Entrenamiento de Micro-Expertos y Despliegue
 
 Con cada subdataset limpio y aislado:
 1. Se entrena una política motora (usando el entrenador nativo de LeRobot para ACT o Diffusion Policy) por cada subtarea.

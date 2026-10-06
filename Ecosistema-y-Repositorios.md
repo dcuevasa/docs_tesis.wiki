@@ -1,6 +1,6 @@
 # Ecosistema y Repositorios
 
-## 📦 1. FLAG-Embodied-data
+## 1. FLAG-Embodied-data
 * **Repositorio en GitHub:** [FLAGlab/FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data)
 * **Objetivo:** Captura, ingestión, preprocesamiento y partición de datasets robóticos tanto en hardware real (SO-101) como en simulación (MuJoCo).
 
@@ -12,7 +12,7 @@
 
 ---
 
-## 👁️ 2. lerobot-vision-detector
+## 2. lerobot-vision-detector
 * **Repositorio en GitHub:** [dcuevasa/lerobot-vision-detector](https://github.com/dcuevasa/lerobot-vision-detector)
 * **Objetivo:** Puente entre modelos de visión por computador profunda (YOLO Bounding Boxes, YOLO Segmentation y YOLO-World Open-Vocabulary) y el ecosistema LeRobot.
 
@@ -29,7 +29,7 @@
 
 ---
 
-## 📊 3. lerobot-dataset-visualizer
+## 3. lerobot-dataset-visualizer
 * **Repositorio en GitHub:** [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer)
 * **Objetivo:** Suite web integral para la inspección visual, análisis estadístico de teleoperación y anotación temporal/espacial de datasets de LeRobot (formatos v2.0, v2.1 y v3.0).
 
@@ -43,7 +43,7 @@
 
 ---
 
-## 🕹️ 4. lerobot_teleoperator_so101_ik
+## 4. lerobot_teleoperator_so101_ik
 * **Repositorio en GitHub:** [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik)
 * **Objetivo:** Plugin de teleoperación mediante Cinemática Inversa (IK) en entorno web 3D y envoltorio avanzado de hardware para el SO-101.
 
@@ -55,7 +55,7 @@
 
 ---
 
-## 🤖 5. Repositorios Complementarios del Ecosistema
+## 5. Repositorios Complementarios del Ecosistema
 
 * **`lerobot_robot_so101_mujoco`:**  
   [SinfonIAUniandes/lerobot_robot_so101_mujoco](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco) — Entorno de simulación física en MuJoCo para el brazo SO-101, modelado con mallas de alta precisión y límites articulares realistas.
@@ -66,7 +66,7 @@
 
 ---
 
-## 🗺️ Mapa de Dependencias entre Módulos
+## Mapa de Dependencias entre Módulos
 
 ```mermaid
 flowchart TD
@@ -92,7 +92,7 @@ flowchart TD
     end
 
     subgraph Hub_y_Modelos ["5. Entrenamiento & Despliegue"]
-        HFHub[("Hugging Face Hub\nDatasets')]
+        HFHub[("Hugging Face Hub\nDatasets")]
         ACT["Micro-Expertos (ACT / Diffusion Policy)"]
         Orchestrator["Orquestador VLM"]
     end

@@ -1,6 +1,6 @@
 # Proyecto de Grado: Hierarchical Mixture of Experts for Generalized Robotic Manipulation
 
-## 📌 1. Visión General del Proyecto
+## 1. Visión General del Proyecto
 
 Los modelos robóticos de Inteligencia Artificial actuales basados en **VLA (*Vision-Language-Action*) monolíticos** intentan resolver la percepción, el razonamiento de alto nivel y el control motor continuo de bajo nivel dentro de una **única red neuronal gigante**. Aunque atractivos a nivel conceptual, presentan tres limitaciones críticas para su despliegue en entornos reales y hardware accesible:
 
@@ -17,7 +17,7 @@ Este proyecto de grado propone desacoplar el razonamiento lógico de alto nivel 
 
 ---
 
-## 🏛️ 2. Arquitectura del Sistema
+## 2. Arquitectura del Sistema
 
 La arquitectura global del sistema se estructura de la siguiente manera:
 
@@ -37,7 +37,7 @@ graph TD
 
 ---
 
-## 🔗 3. Repositorios y Ecosistema de Código
+## 3. Repositorios y Ecosistema de Código
 
 El proyecto integra de manera modular los siguientes repositorios de GitHub:
 
@@ -51,7 +51,7 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 
 ---
 
-## 📚 4. Navegación de la Documentación
+## 4. Navegación de la Documentación
 
 Explore los capítulos detallados de esta wiki:
 

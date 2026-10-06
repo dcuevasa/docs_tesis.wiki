@@ -1,6 +1,6 @@
 # Hardware y Configuración Experimental
 
-## 🦾 1. Brazo Robótico SO-101
+## 1. Brazo Robótico SO-101
 
 El SO-101 es un manipulador de código abierto con 6 grados de libertad (6 DoF), accionado por servomotores serie con encoders magnéticos:
 
@@ -21,7 +21,7 @@ El SO-101 es un manipulador de código abierto con 6 grados de libertad (6 DoF),
 
 ---
 
-## 📷 2. Sistema de Percepción Visual Multi-Cámara
+## 2. Sistema de Percepción Visual Multi-Cámara
 
 El sistema implementa una configuración complementaria de dos perspectivas visuales:
 
@@ -37,7 +37,7 @@ A través de `So101PhysicalWrapper` (en [`lerobot_teleoperator_so101_ik`](https:
 
 ---
 
-## 📐 3. Cinemática y Espacio de Estados Extendido
+## 3. Cinemática y Espacio de Estados Extendido
 
 La clase `So101PhysicalWrapper` enriquece el espacio de observaciones nativo de LeRobot calculando la **cinemática directa (*Forward Kinematics*)** en cada ciclo de control:
 
@@ -51,7 +51,7 @@ Esto permite que los micro-expertos o el orquestador tengan acceso tanto al espa
 
 ---
 
-## 💻 4. Configuración del Sistema Operativo y Permisos Seriales
+## 4. Configuración del Sistema Operativo y Permisos Seriales
 
 En entornos Linux (Ubuntu 22.04 / 24.04), los dispositivos serie y cámaras USB requieren configuración de permisos:
 
@@ -65,7 +65,7 @@ sudo chmod 666 /dev/ttyACM0 /dev/ttyACM1
 
 ---
 
-## 🌐 5. Entorno de Simulación MuJoCo
+## 5. Entorno de Simulación MuJoCo
 
 Para experimentación previa sin riesgo mecánico, el ecosistema cuenta con el repositorio [`lerobot_robot_so101_mujoco`](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco):
 * Modela la física de contacto, fricción en los dedos del gripper y dinámica de los actuadores del SO-101.

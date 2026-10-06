@@ -1,15 +1,15 @@
-### 📖 Navegación Wiki
+### Navegación Wiki
 
-* [🏠 Inicio](Home)
-* [🏛️ Arquitectura del Sistema](Arquitectura-del-Sistema)
-* [📦 Ecosistema y Repositorios](Ecosistema-y-Repositorios)
-* [🔄 Pipeline de Datos y Subtareas](Pipeline-de-Datos-y-Subtareas)
-* [☕ Guía de Scripts Coffee](Guia-de-Scripts-Coffee)
-* [🦾 Hardware y Configuración](Hardware-y-Configuracion)
+* [Inicio](Home)
+* [Arquitectura del Sistema](Arquitectura-del-Sistema)
+* [Ecosistema y Repositorios](Ecosistema-y-Repositorios)
+* [Pipeline de Datos y Subtareas](Pipeline-de-Datos-y-Subtareas)
+* [Guía de Scripts Coffee](Guia-de-Scripts-Coffee)
+* [Hardware y Configuración](Hardware-y-Configuracion)
 
 ---
 
-### 🔗 Repositorios en GitHub
+### Repositorios en GitHub
 
 * [FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data)
 * [lerobot-vision-detector](https://github.com/dcuevasa/lerobot-vision-detector)
