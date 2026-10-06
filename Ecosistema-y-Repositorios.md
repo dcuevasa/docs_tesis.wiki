@@ -1,12 +1,5 @@
 # Ecosistema y Repositorios
 
-> **Catálogo de Repositorios de Código y Módulos de Software**  
-> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
-
-El proyecto está diseñado como un ecosistema modular de componentes reutilizables, construidos alrededor de la librería abierta [LeRobot](https://github.com/huggingface/lerobot) de Hugging Face. A continuación se detallan los repositorios que integran la plataforma.
-
----
-
 ## 📦 1. FLAG-Embodied-data
 * **Repositorio en GitHub:** [FLAGlab/FLAG-Embodied-data](https://github.com/FLAGlab/FLAG-Embodied-data)
 * **Objetivo:** Captura, ingestión, preprocesamiento y partición de datasets robóticos tanto en hardware real (SO-101) como en simulación (MuJoCo).
