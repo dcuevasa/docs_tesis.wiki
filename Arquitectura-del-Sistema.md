@@ -1,10 +1,5 @@
 # Arquitectura del Sistema: Mezcla Jerárquica de Expertos
 
-> **Documento de Diseño Arquitectural**  
-> Proyecto de Grado: *Hierarchical Mixture of Experts for Generalized Robotic Manipulation*
-
----
-
 ## 1. El Problema de los Modelos VLA Monolíticos
 
 En el estado del arte de la robótica impulsada por IA, la tendencia predominante son los modelos **VLA (*Vision-Language-Action*) de extremo a extremo** (como RT-2, OpenVLA, Octo). Estos intentan procesar imágenes sensoriales, comprender instrucciones en lenguaje natural y predecir directamente las trayectorias de control articular dentro de una **única red neuronal densa y monolítica**.
