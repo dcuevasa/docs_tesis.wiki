@@ -4,6 +4,7 @@
 * [Arquitectura del Sistema](Arquitectura-del-Sistema)
 * [Ecosistema y Repositorios](Ecosistema-y-Repositorios)
 * [Pipeline de Datos y Subtareas](Pipeline-de-Datos-y-Subtareas)
+* [Reporte de avances: COCO y YCB](Reporte-de-Avances-y-Subtareas-COCO-YCB)
 * [Guía de Scripts](Guia-de-Scripts-Coffee)
 * [Hardware y Configuración](Hardware-y-Configuracion)
 
