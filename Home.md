@@ -48,6 +48,7 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 | **`lerobot-dataset-visualizer`** | [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer) | Aplicación web interactiva (Next.js + FastAPI) para visualización 3D, inspección de trayectorias y anotación de subtareas en Hugging Face Hub. |
 | **`lerobot_teleoperator_so101_ik`** | [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik) | Teleoperación por Cinemática Inversa (IK) en 3D (Viser + Pyroki) y wrapper de hardware `so101_physical_wrapped` (EE pose y profundidad). |
 | **`lerobot_robot_so101_mujoco`** | [SinfonIAUniandes/lerobot_robot_so101_mujoco](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco) | Entorno de simulación en MuJoCo para experimentación y validación sintética. |
+| **`leLab`** | [dcuevasa/leLab](https://github.com/dcuevasa/leLab) | Interfaz web (FastAPI + React) adaptada para correr 100% dockerizada en Lenovo PGX (GB10) y entrenar políticas SmolVLA, Diffusion y ACT. |
 
 ---
 
@@ -61,3 +62,4 @@ Explore los capítulos detallados de esta wiki:
 4. [**Reporte de avances: COCO y YCB**](https://github.com/dcuevasa/docs_tesis/wiki/Reporte-de-Avances-y-Subtareas-COCO-YCB) — Propuesta de objetos, tareas de cocina, catálogo de subtareas y ruta futura hacia YCB.
 5. [**Guía de Scripts (FLAG-Embodied-data)**](https://github.com/dcuevasa/docs_tesis/wiki/Guia-de-Scripts-Coffee) — Manual paso a paso de ejecución de la suite de scripts centralizada en [FLAG-Embodied-data/scripts](https://github.com/FLAGlab/FLAG-Embodied-data/tree/main/scripts).
 6. [**Hardware y Configuración Experimental**](https://github.com/dcuevasa/docs_tesis/wiki/Hardware-y-Configuracion) — Especificaciones del brazo SO-101, cámaras RealSense D435i / Arducam, puertos seriales y simulación MuJoCo.
+7. [**Entrenamiento PGX y LeLab (Docker)**](https://github.com/dcuevasa/docs_tesis/wiki/Entrenamiento-PGX-y-LeLab-Docker) — Entorno 100% dockerizado en Lenovo PGX (NVIDIA GB10), hiperparámetros validados para SmolVLA y Diffusion Policy, métricas obtenidas y subida de checkpoints.
