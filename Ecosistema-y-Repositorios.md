@@ -38,6 +38,7 @@
 * **Repositorio en GitHub:** [dcuevasa/Grounded-Segment-Anything](https://github.com/dcuevasa/Grounded-Segment-Anything)
 * **Objetivo:** Empaquetado de Grounded-SAM como biblioteca nativa de Python (`from grounded_sam import GroundedSAM`) para integración transparente en LeRobot sin dependencias sueltas.
 * **Modelos integrados:** Grounding DINO Swin-T (`groundingdino_swint_ogc.pth`), Segment Anything ViT-B (`sam_vit_b_01ec64.pth`) y ViT-H (`sam_vit_h_4b8939.pth`).
+* **Aislamiento de Entorno (Anti-Clash):** Debido a que Grounding DINO compila extensiones C++/CUDA nativas y requiere `"numpy<2.0.0"` y `supervision==0.10.0`, se recomienda ejecutarlo dentro del contenedor Docker (`./pgx-training/docker/run.sh`) o en un entorno virtual segregado (`~/venvs/grounded-sam`) para no colisionar con el stack de PyTorch o LeRobot. Ver guía detallada en [Aislamiento Visual: Grounded-SAM y SAM 2](Aislamiento-Visual-Grounded-SAM-y-Prompting).
 
 ---
 

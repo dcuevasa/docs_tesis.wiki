@@ -139,3 +139,104 @@ La suite completa de pruebas unitarias valida la compatibilidad de Grounded-SAM,
 ./pgx-training/docker/run.sh python -m unittest discover -s /workspace/lerobot-vision-detector/tests -p "test_*.py" -v
 # Ran 21 tests in 38.580s - OK
 ```
+
+---
+
+## 6. Guía de Instalación y Prevención de Conflictos de Dependencias (*Multi-Venv*)
+
+Grounded-SAM involucra la compilación de extensiones nativas en C++/CUDA (atención deformable multiescala) e interactúa con bibliotecas que evolucionan rápidamente (`transformers`, `torch`, `supervision`, `numpy`). Instalar todos los paquetes en un único entorno global o en el entorno base de LeRobot provoca **conflictos de dependencias (*version clashing*)**.
+
+### Matriz de Incompatibilidades Conocidas
+
+| Componente | Riesgo de Conflicto | Medida de Prevención Obligatoria |
+| :--- | :--- | :--- |
+| **NumPy** | NumPy 2.x rompe la ABI de C en `pycocotools` y Grounding DINO (`ValueError: numpy.dtype size changed`). | Fijar estrictamente `"numpy<2.0.0"`. |
+| **PyTorch & CUDA Toolkit** | Los módulos C++ (`_C`) de Grounding DINO dependen rígidamente de la ABI de Torch y la versión de `nvcc`. Actualizar Torch descompila la extensión. | Compilar Grounding DINO contra el PyTorch exacto del entorno con `BUILD_WITH_CUDA=1`. |
+| **Transformers** | Grounding DINO histórico depende de firmas 4.x (`get_extended_attention_mask`), mientras que VLAs modernos usan 4.45+ o 5.x. | Utilizar el fork parcheado [`dcuevasa/Grounded-Segment-Anything`](https://github.com/dcuevasa/Grounded-Segment-Anything) o aislar en venv dedicado. |
+| **Supervision** | Versiones recientes (`>=0.20`) rompieron compatibilidad con las funciones de anotación de Grounded-SAM. | Fijar `supervision==0.10.0`. |
+| **Segment Anything (SAM)** | Puede forzar actualizaciones no deseadas de `torchvision`. | Instalar siempre con bandera `--no-deps`. |
+
+---
+
+### Esquema Recomendado: Arquitectura Multi-Venv
+
+```mermaid
+graph TD
+    subgraph Host["Sistema Host / Estación de Trabajo"]
+        VenvMain["venv-lerobot (Control y Políticas)<br/>LeRobot 0.6.1 + PyTorch + PyAV<br/>Entrenamiento ACT / Diffusion"]
+        VenvYOLO["venv-yolo (Detección Rápida)<br/>Ultralytics YOLOv8 / YOLO11<br/>Inferencia a 30+ FPS"]
+        VenvGSAM["venv-grounded-sam (Grounding y Segmentación)<br/>Grounding DINO (CUDA _C) + SAM ViT-B/H<br/>Transformers + NumPy < 2.0"]
+        DockerEnv["Contenedor Docker (pgx-training:0.6.1)<br/>Todo preinstalado y aislado en NVIDIA Blackwell GB10<br/>Cero conflicto con el host"]
+    end
+
+    VenvMain -.->|Descubrimiento automático| VenvGSAM
+    VenvMain -.->|Descubrimiento automático| VenvYOLO
+```
+
+---
+
+### Procedimiento de Instalación Paso a Paso (Entorno Host Dedicado)
+
+Si no se utiliza el contenedor Docker de la PGX y se requiere instalar en una máquina local o estación de despliegue físico (con GPU NVIDIA):
+
+#### 1. Crear el Entorno Virtual Aislado
+```bash
+python3 -m venv ~/venvs/grounded-sam
+source ~/venvs/grounded-sam/bin/activate
+pip install --upgrade pip setuptools wheel
+```
+
+#### 2. Instalar PyTorch Compatible con el CUDA del Host
+Verificar la versión instalada de CUDA (`nvcc --version` o `nvidia-smi`):
+```bash
+# Ejemplo para CUDA 12.1:
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+```
+
+#### 3. Clonar el Fork Parcheado
+```bash
+cd ~/Tesis
+git clone https://github.com/dcuevasa/Grounded-Segment-Anything
+cd Grounded-Segment-Anything
+```
+
+#### 4. Instalar Dependencias con Banderas de Protección
+```bash
+# Instalar dependencias fijando NumPy y Supervision
+pip install "numpy<2.0.0" pycocotools addict yapf timm supervision==0.10.0
+pip install transformers
+
+# Compilar kernels CUDA de Grounding DINO:
+export CUDA_HOME=/usr/local/cuda
+export BUILD_WITH_CUDA=1
+cd GroundingDINO
+pip install -e . --no-build-isolation
+cd ..
+
+# Instalar Segment Anything sin sobreescribir dependencias de PyTorch:
+pip install -e segment_anything --no-deps
+```
+
+#### 5. Descargar Checkpoints Preentrenados
+```bash
+# Grounding DINO Swin-T
+wget -q https://github.com/IDEA-Research/GroundingDINO/releases/download/v0.1.0-alpha/groundingdino_swint_ogc.pth
+
+# SAM ViT-Base (Rápido, ~25ms)
+wget -q https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth
+
+# SAM ViT-Huge (Máximo detalle, 2.4 GB)
+wget -q https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
+```
+
+#### 6. Instalar `lerobot-vision-detector` en Modo Editable
+```bash
+cd ~/Tesis/lerobot-vision-detector
+pip install -e . --no-deps
+```
+
+#### 7. Comprobación de Integridad
+```bash
+python -c "from grounded_sam import GroundedSAM; print('Grounded-SAM cargado sin conflictos!')"
+```
+
