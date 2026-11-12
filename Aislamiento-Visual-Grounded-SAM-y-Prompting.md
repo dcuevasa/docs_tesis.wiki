@@ -1,0 +1,141 @@
+# Aislamiento Visual con Grounded-SAM, SAM 2 y Estrategia de Prompting para VLAs
+
+Este documento detalla la evolución del sistema de aislamiento visual en el proyecto de grado: desde las limitaciones de los detectores YOLO convencionales con perspectiva cenital, hasta la integración de **Grounded-SAM (Grounding DINO + SAM)** y **SAM 2**, junto con el principio fundamental de **desacoplamiento semántico en el prompting** de políticas VLA (SmolVLA) y micro-expertos (ACT/Diffusion).
+
+---
+
+## 1. El Desafío de la Perspectiva Cenital (*Top-Down*) en Manipulación
+
+Durante los experimentos de captura y aumentación sobre el brazo SO-101 con la cámara cenital fija (`cam_high`, Intel RealSense D435i), se identificó un fallo sistemático con detectores estándar preentrenados en COCO (incluso modelos de gran capacidad como **YOLOv8x** o **YOLO11x**):
+
+```
+                     [ Cámara Cenital: RealSense D435i ]
+                                     |
+                                     v
+                      Perspectiva Ortogonal Estricta
+                                     |
+                                     v
+                           ( Taza vista desde arriba )
+                            O (Borde circular plano)
+                                     |
+                                     v
+  COCO YOLOv8x / YOLO11: Falla de detección o confusión ("mouse", "remote")
+  Grounded-SAM: Detección precisa de "cup" (conf: > 0.60) + Máscara pixel-exacta
+```
+
+### Causas del Fallo en Modelos Convencionales:
+1. **Sesgo de Ángulo en Datasets Generales (COCO):** COCO contiene imágenes tomadas mayoritariamente a nivel de ojo o en ángulos frontales/diagonales. Una taza vista estrictamente desde arriba pierde las características distintivas de su asa y perfil vertical, presentándose como un círculo o elipse hueca.
+2. **Ambigüedad con Objetos Pequeños Planos:** El modelo asigna predicciones erróneas con baja confianza hacia clases como `mouse` o `remote`.
+3. **Falta de Adaptación Abierta:** Los modelos de vocabulario cerrado no permiten enriquecer la consulta visual con descripciones contextuales o semánticas.
+
+---
+
+## 2. Integración de Grounded-SAM en `lerobot-vision-detector`
+
+Para solucionar de forma definitiva este cuello de botella sin incurrir en el costo temporal de anotar manualmente y reentrenar un detector YOLO desde cero, se integró **Grounded-Segment-Anything (Grounded-SAM)** utilizando el fork empaquetado:
+* **Fork:** [`dcuevasa/Grounded-Segment-Anything`](https://github.com/dcuevasa/Grounded-Segment-Anything)
+* **Backbone Detector:** **Grounding DINO** (`groundingdino_swint_ogc.pth`), un detector de vocabulario abierto guiado por lenguaje natural mediante atención cruzada visión-texto.
+* **Segmentador de Máscaras:** **SAM (Segment Anything Model)** en dos variantes disponibles:
+  - `vit_b` (`sam_vit_b_01ec64.pth`, 358 MB): Inferencia ultra-rápida (~25 ms en GPU), idónea para pipelines ágiles.
+  - `vit_h` (`sam_vit_h_4b8939.pth`, 2.4 GB): Máxima precisión en límites de objetos y bordes finos.
+
+### Arquitectura de la Clase `GroundedSAMDetector`
+
+En [`lerobot_vision_detector/detectors/grounded_sam_detector.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/lerobot_vision_detector/detectors/grounded_sam_detector.py):
+
+* **Implementación de `BaseDetector`:** Expone la interfaz estándar de LeRobot (`predict`, `predict_batch`, `annotate`, `set_classes`).
+* **Formateo Dinámico de Text Prompts:** Convierte listas de clases o etiquetas separadas por comas (ej. `"cup, plate, robot"`) a la convención requerida por Grounding DINO: `"cup . plate . robot ."`.
+* **Preservación del Espacio de Color:** Las cámaras de LeRobot suministran arreglos NumPy en formato RGB `uint8`. El detector convierte internamente los cuadros a instancias `PIL.Image` para evitar conversiones redundantes BGR $\leftrightarrow$ RGB en OpenCV que alteran los tonos de los objetos.
+* **Salida Híbrida (`mode="both"`):** Retorna `DetectionResult` conteniendo tanto `Box` (coordenadas normalizadas `[x1, y1, x2, y2]`) como `Mask` (matriz booleana 2D de segmentación), permitiendo visualizaciones superpuestas limpias.
+
+```python
+from lerobot_vision_detector import make_detector
+
+# Instanciación vía fábrica unificada
+detector = make_detector(
+    detector_type="grounded_sam",  # o "gsam"
+    sam_version="vit_b",           # "vit_b" (rápido) o "vit_h" (ultra detalle)
+    target_objects="cup, plate, robot",
+    conf_threshold=0.25,
+    text_threshold=0.25,
+    mode="both",                   # "bbox", "seg", o "both"
+)
+
+# Inferencia directa sobre observaciones de LeRobot
+results = detector.predict(rgb_frame)
+
+# Superposición de máscaras y bounding boxes
+annotated_frame = detector.annotate(rgb_frame, results)
+```
+
+---
+
+## 3. Manejo de Oclusiones en Video con SAM 2 (*Segment Anything 2*)
+
+Durante la ejecución física de tareas de manipulación (por ejemplo, el agarre de una taza por el gripper del SO-101), la garra del robot ocluye temporalmente el objeto objetivo, lo que puede provocar parpadeo (*flickering*) en detectores fotograma a fotograma.
+
+Para mitigar esto en el proceso de aumentación offline, se implementó el módulo de seguimiento espacio-temporal basado en **SAM 2 Video Predictor**:
+
+* **Módulo:** [`lerobot_vision_detector/augmentation/sam2_video_annotator.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/lerobot_vision_detector/augmentation/sam2_video_annotator.py)
+* **Propagación Temporal Bidireccional:** El usuario o detector define la región de interés en el primer cuadro (mediante *point prompts* o *bounding boxes*), y la memoria temporal de SAM 2 mantiene la máscara consistente a lo largo de todo el video a pesar de oclusiones severas o cambios de iluminación.
+* **Interfaz Gráfica WebUI:** [`scripts/sam2_webui.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/scripts/sam2_webui.py) basada en Gradio para inspección interactiva y corrección de puntos prompt.
+
+---
+
+## 4. Principio de Prompting para Modelos VLA (SmolVLA) y ACT
+
+Uno de los principios de diseño más importantes definidos en la tesis es el **desacoplamiento entre la semántica del objeto y el prompt de control del VLA**:
+
+```mermaid
+flowchart LR
+    subgraph Orquestador["Orquestador / Percepción de Alto Nivel"]
+        ObjText["Usuario: 'Toma la taza azul'"] --> GDINO["Grounded-SAM / DINO"]
+        GDINO --> VisualCue["Inyección Visual: Bounding Box / Máscara"]
+    end
+
+    subgraph VLA["Micro-Experto / SmolVLA (Bajo Nivel)"]
+        VisualCue --> PolicyInput["Observación con Bbox / Máscara"]
+        PromptNeutro["Prompt de Acción: 'Pick the marked object'"] --> SmolVLA["SmolVLA / ACT Policy"]
+        PolicyInput --> SmolVLA
+        SmolVLA --> MotorCmd["Control de Articulaciones (6-DoF)"]
+    end
+```
+
+### Justificación Técnica:
+
+1. **Evitar el Aprendizaje de Atajos Espurios (*Shortcut Learning*):**  
+   Si entrenamos un modelo VLA con la instrucción *"pick the blue mug"*, el modelo corre el riesgo de sobreajustar su capa de lenguaje a la presencia de la palabra "mug" o "blue", ignorando las indicaciones espaciales visuales o fallando cuando se le pide interactuar con un objeto no visto en entrenamiento.
+2. **Máxima Autonomía y Generalización:**  
+   Al entrenar a la política de manipulación para responder a prompts neutros orientados a la guía visual (ej. *"grasp the object highlighted by the bounding box"* o *"pick the marked item"*):
+   - **La misma política entrenada sirve para infinitos objetos:** Puede agarrar una taza, un celular, un control remoto o una botella sin requerir reentrenamiento del modelo de control motor.
+   - **División de Responsabilidades:** El modelo de visión de alto nivel (Grounded-SAM / VLM) se encarga de *saber qué y dónde está el objeto*, mientras que la política motora de bajo nivel (SmolVLA / ACT / Diffusion) se especializa únicamente en *cómo mover los motores hacia esa región visual destacada*.
+
+---
+
+## 5. Pipeline de Ejecución y Aumentación Offline
+
+### Aumentación por Línea de Comandos:
+
+```bash
+# Augmentar dataset en Docker utilizando Grounded-SAM
+./pgx-training/docker/run.sh python -m lerobot_vision_detector.cli.augment \
+    --input_repo "bendca61/so101-surface-transfer-v1" \
+    --output_repo "bendca61/so101-surface-transfer-v1-gsam" \
+    --cameras cam_high \
+    --detector_type grounded_sam \
+    --sam_version vit_b \
+    --mode both \
+    --target_objects "cup, plate, robot" \
+    --conf_threshold 0.25 \
+    --push_to_hub \
+    --overwrite
+```
+
+### Verificación de Pruebas Unitarias:
+
+La suite completa de pruebas unitarias valida la compatibilidad de Grounded-SAM, registros de modelos y envoltorios de cámara:
+
+```bash
+./pgx-training/docker/run.sh python -m unittest discover -s /workspace/lerobot-vision-detector/tests -p "test_*.py" -v
+# Ran 21 tests in 38.580s - OK
+```

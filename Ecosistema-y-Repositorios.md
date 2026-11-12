@@ -15,14 +15,18 @@
 
 ## 2. lerobot-vision-detector
 * **Repositorio en GitHub:** [dcuevasa/lerobot-vision-detector](https://github.com/dcuevasa/lerobot-vision-detector)
-* **Objetivo:** Puente entre modelos de visión por computador profunda (YOLO Bounding Boxes, YOLO Segmentation y YOLO-World Open-Vocabulary) y el ecosistema LeRobot.
+* **Objetivo:** Puente entre modelos de visión por computador profunda (YOLO Bounding Boxes, YOLO Segmentation, YOLO-World Open-Vocabulary, Grounded-SAM y SAM 2) y el ecosistema LeRobot.
 
 ### Capacidades Principales:
 1. **Envoltorio en Tiempo Real (`MultiCameraVisionWrapper`):**  
    Interpreta múltiples flujos de cámara y aplica inferencia visual en tiempo real. Permite envolver únicamente cámaras específicas (por ejemplo, detectar la taza en la cámara cenital `cam_high` mientras se preserva intacta la cámara de muñeca `cam_wrist`).
-2. **Aumentación Offline de Datasets (`lerobot-vision-augment`):**  
+2. **Backends de Visión Conmutables:**
+   - **YOLOv8 / YOLO11:** Inferencia ultra-rápida de cajas y máscaras COCO.
+   - **Grounded-SAM (`grounded_sam`):** Grounding DINO + SAM (ViT-B / ViT-H) para superación del ángulo cenital y detección de vocabulario abierto guiada por texto.
+   - **SAM 2 Video Engine:** Propagación espacio-temporal de máscaras con seguimiento de memoria y WebUI interactiva para anotación de episodios de manipulación.
+3. **Aumentación Offline de Datasets (`lerobot-vision-augment`):**  
    Procesa datasets pregrabados de LeRobot para sobreescribir o generar nuevas secuencias de video con detecciones o segmentaciones aplicadas.
-3. **Puntos de Entrada CLI:**
+4. **Puntos de Entrada CLI:**
    * `lerobot-vision-teleoperate`: Teleoperación con overlay de detección/segmentación en tiempo real.
    * `lerobot-vision-record`: Grabación directa de episodios con observaciones ya detectadas o segmentadas.
    * `lerobot-vision-eval`: Evaluación en vivo de políticas motrices donde la política recibe observaciones visuales procesadas.
@@ -30,7 +34,14 @@
 
 ---
 
-## 3. lerobot-dataset-visualizer
+## 3. Grounded-Segment-Anything (Fork)
+* **Repositorio en GitHub:** [dcuevasa/Grounded-Segment-Anything](https://github.com/dcuevasa/Grounded-Segment-Anything)
+* **Objetivo:** Empaquetado de Grounded-SAM como biblioteca nativa de Python (`from grounded_sam import GroundedSAM`) para integración transparente en LeRobot sin dependencias sueltas.
+* **Modelos integrados:** Grounding DINO Swin-T (`groundingdino_swint_ogc.pth`), Segment Anything ViT-B (`sam_vit_b_01ec64.pth`) y ViT-H (`sam_vit_h_4b8939.pth`).
+
+---
+
+## 4. lerobot-dataset-visualizer
 * **Repositorio en GitHub:** [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer)
 * **Objetivo:** Suite web integral para la inspección visual, análisis estadístico de teleoperación y anotación temporal/espacial de datasets de LeRobot (formatos v2.0, v2.1 y v3.0).
 
@@ -44,7 +55,7 @@
 
 ---
 
-## 4. lerobot_teleoperator_so101_ik
+## 5. lerobot_teleoperator_so101_ik
 * **Repositorio en GitHub:** [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik)
 * **Objetivo:** Plugin de teleoperación mediante Cinemática Inversa (IK) en entorno web 3D y envoltorio avanzado de hardware para el SO-101.
 
@@ -56,7 +67,7 @@
 
 ---
 
-## 5. Repositorios Complementarios del Ecosistema
+## 6. Repositorios Complementarios del Ecosistema
 
 * **`lerobot_robot_so101_mujoco`:**  
   [SinfonIAUniandes/lerobot_robot_so101_mujoco](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco) — Entorno de simulación física en MuJoCo para el brazo SO-101, modelado con mallas de alta precisión y límites articulares realistas.

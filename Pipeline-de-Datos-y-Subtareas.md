@@ -41,10 +41,14 @@ Cada cuadro del dataset almacena:
 
 ## Fase 2: Aislamiento Visual con `lerobot-vision-detector`
 
-Para que los micro-expertos no sufran de ambigüedad visual en mesas con desorden, las observaciones visuales son condicionadas:
+Para que los micro-expertos no sufran de ambigüedad visual en mesas con desorden o distracción de fondo, las observaciones visuales son condicionadas:
 
 * **Inferencia en Vivo durante la Grabación:** Con `lerobot-vision-record`, las cámaras registran las observaciones directamente con el recuadro o máscara sobre el objeto.
-* **Aumentación Offline:** Con `lerobot-vision-augment`, un dataset previamente grabado en bruto es procesado por lotes para sobreescribir los videos agregando detecciones de YOLOv8, YOLO-World (Open-Vocabulary) o segmentación por instancias.
+* **Aumentación Offline Multimodelo:** Con `lerobot-vision-augment`, un dataset grabado en bruto es procesado por lotes para sobreescribir los videos agregando:
+  - **YOLOv8 / YOLO11:** Bounding boxes y segmentación clásica COCO a alta velocidad.
+  - **Grounded-SAM (Grounding DINO + SAM):** Detección robusta de vocabulario abierto y segmentación pixel-exacta que supera las limitaciones de ángulo en cámaras cenitales (`cam_high`).
+  - **SAM 2 Video Tracking:** Propagación espacio-temporal de máscaras que conserva la continuidad visual incluso bajo oclusiones severas del efector final.
+* *(Ver análisis detallado en [Aislamiento Visual: Grounded-SAM y SAM 2](Aislamiento-Visual-Grounded-SAM-y-Prompting)).*
 
 ---
 
