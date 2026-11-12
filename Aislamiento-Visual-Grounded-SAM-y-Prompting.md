@@ -112,23 +112,25 @@ flowchart LR
 
 ---
 
-## 5. Pipeline de Ejecución y Aumentación Offline
+## 5. Pipeline de Ejecución y Datasets Generados
 
-### Aumentación por Línea de Comandos:
+### Dataset Oficial Aumentado con Máscaras Grounded-SAM:
+* **Repositorio en Hugging Face Hub:** [`bendca61/so101-surface-transfer-v1-gsam-masks`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-masks)
+* **Dataset Fuente:** `bendca61/so101-surface-transfer-v1-pruned` (15 episodios, 7,787 fotogramas).
+* **Modalidad:** `seg` (máscaras de segmentación semi-transparentes sobre los píxeles del objeto objetivo).
+* **Filtro de Objetos:** Exclusivamente el objeto a manipular (`target_objects="cup"`), excluyendo en un 100% el robot (`robot`), gripper y distractores.
+* **Cámaras:** Procesado exclusivamente en la cámara cenital `cam_high`, manteniendo `cam_wrist` con sus valores de píxeles puros sin modificar.
+
+### Script de Aumentación (`02_augment_visual_prompt_gsam.sh`):
 
 ```bash
-# Augmentar dataset en Docker utilizando Grounded-SAM
-./pgx-training/docker/run.sh python -m lerobot_vision_detector.cli.augment \
-    --input_repo "bendca61/so101-surface-transfer-v1" \
-    --output_repo "bendca61/so101-surface-transfer-v1-gsam" \
-    --cameras cam_high \
-    --detector_type grounded_sam \
-    --sam_version vit_b \
-    --mode both \
-    --target_objects "cup, plate, robot" \
-    --conf_threshold 0.25 \
-    --push_to_hub \
-    --overwrite
+cd ~/Tesis
+./pgx-training/docker/run.sh bash /workspace/pgx-training/experiments/02_augment_visual_prompt_gsam.sh \
+    "bendca61/so101-surface-transfer-v1-pruned" \
+    "bendca61/so101-surface-transfer-v1-gsam-masks" \
+    "cup" \
+    "vit_b" \
+    "seg"
 ```
 
 ### Verificación de Pruebas Unitarias:
