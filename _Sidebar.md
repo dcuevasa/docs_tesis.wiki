@@ -8,7 +8,7 @@
 * [Reporte de avances: COCO y YCB](Reporte-de-Avances-y-Subtareas-COCO-YCB)
 * [Guía de Scripts](Guia-de-Scripts-Coffee)
 * [Hardware y Configuración](Hardware-y-Configuracion)
-* [Entrenamiento PGX y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker)
+* [Entrenamiento RTX 5080 vs. PGX y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker)
 
 ---
 

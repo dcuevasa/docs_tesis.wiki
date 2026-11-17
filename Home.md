@@ -49,7 +49,8 @@ El proyecto integra de manera modular los siguientes repositorios de GitHub:
 | **`lerobot-dataset-visualizer`** | [dcuevasa/lerobot-dataset-visualizer](https://github.com/dcuevasa/lerobot-dataset-visualizer) | Aplicación web interactiva (Next.js + FastAPI) para visualización 3D, inspección de trayectorias y anotación de subtareas en Hugging Face Hub. |
 | **`lerobot_teleoperator_so101_ik`** | [SinfonIAUniandes/lerobot_teleoperator_so101_ik](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik) | Teleoperación por Cinemática Inversa (IK) en 3D (Viser + Pyroki) y wrapper de hardware `so101_physical_wrapped` (EE pose y profundidad). |
 | **`lerobot_robot_so101_mujoco`** | [SinfonIAUniandes/lerobot_robot_so101_mujoco](https://github.com/SinfonIAUniandes/lerobot_robot_so101_mujoco) | Entorno de simulación en MuJoCo para experimentación y validación sintética. |
-| **`leLab`** | [dcuevasa/leLab](https://github.com/dcuevasa/leLab) | Interfaz web (FastAPI + React) adaptada para correr 100% dockerizada en Lenovo PGX (GB10) y entrenar políticas SmolVLA, Diffusion y ACT. |
+| **`leLab`** | [dcuevasa/leLab](https://github.com/dcuevasa/leLab) | Interfaz web (FastAPI + React) adaptada para correr 100% dockerizada en **Workstation RTX 5080 (`rtx-training`)** y **Lenovo PGX (`pgx-training`)** para entrenar políticas SmolVLA, X-VLA, Diffusion y ACT. |
+| **`rtx-training` / `pgx-training`** | Local / [dcuevasa/docs_tesis](https://github.com/dcuevasa/docs_tesis) | Entornos 100% dockerizados (`rtx-lerobot:0.6.1` en `x86_64` `sm_120` y `pgx-lerobot:0.6.1` en `aarch64` `sm_121`) con scripts de poda, aumentación Grounded-SAM/SAM 2 y entrenamiento CLI de ACT, SmolVLA y X-VLA. |
 
 ---
 
@@ -64,4 +65,4 @@ Explore los capítulos detallados de esta wiki:
 5. [**Reporte de avances: COCO y YCB**](https://github.com/dcuevasa/docs_tesis/wiki/Reporte-de-Avances-y-Subtareas-COCO-YCB) — Propuesta de objetos, tareas de cocina, catálogo de subtareas y ruta futura hacia YCB.
 6. [**Guía de Scripts (FLAG-Embodied-data)**](https://github.com/dcuevasa/docs_tesis/wiki/Guia-de-Scripts-Coffee) — Manual paso a paso de ejecución de la suite de scripts centralizada en [FLAG-Embodied-data/scripts](https://github.com/FLAGlab/FLAG-Embodied-data/tree/main/scripts).
 7. [**Hardware y Configuración Experimental**](https://github.com/dcuevasa/docs_tesis/wiki/Hardware-y-Configuracion) — Especificaciones del brazo SO-101, cámaras RealSense D435i / Arducam, puertos seriales y simulación MuJoCo.
-8. [**Entrenamiento PGX y LeLab (Docker)**](https://github.com/dcuevasa/docs_tesis/wiki/Entrenamiento-PGX-y-LeLab-Docker) — Entorno 100% dockerizado en Lenovo PGX (NVIDIA GB10), hiperparámetros validados para SmolVLA y Diffusion Policy, métricas obtenidas y subida de checkpoints.
+8. [**Entrenamiento PGX vs. RTX 5080 y LeLab (Docker)**](https://github.com/dcuevasa/docs_tesis/wiki/Entrenamiento-PGX-y-LeLab-Docker) — Entorno 100% dockerizado (`rtx-training` y `pgx-training`), comparativa empírica **RTX 5080 (16 GB) vs. Lenovo PGX (GB10 128 GB)**, hiperparámetros y métricas de **SmolVLA**, **X-VLA** y **Diffusion Policy**, y subida de checkpoints a Hugging Face Hub.

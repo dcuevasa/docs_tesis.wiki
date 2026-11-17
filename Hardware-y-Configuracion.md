@@ -71,3 +71,20 @@ Para experimentación previa sin riesgo mecánico, el ecosistema cuenta con el r
 * Modela la física de contacto, fricción en los dedos del gripper y dinámica de los actuadores del SO-101.
 * Permite validar las políticas de control y el despachador de subtareas en simulación antes de ejecutarlas en el banco de pruebas físico.
 * Comparte exactamente la misma interfaz de software que el robot físico, permitiendo intercambiar el parámetro `--robot.type=so101_mujoco` por `--robot.type=so101_follower` sin modificar el código del orquestador.
+
+---
+
+## 6. Estaciones de Cómputo: Entrenamiento (RTX 5080 vs. Lenovo PGX) y Despliegue (RTX 5070)
+
+El proyecto utiliza tres plataformas de cómputo con características complementarias, operando bajo aislamiento 100% Dockerizado (cero instalaciones en el host y sin `sudo`):
+
+| Especificación | **Workstation Principal: RTX 5080 (`rtx-training`)** | **Estación Alternativa: Lenovo PGX (`pgx-training`)** | **PC de Control Físico: RTX 5070 Mobile** |
+| :--- | :--- | :--- | :--- |
+| **Arquitectura / CPU** | `x86_64` — Intel Core Ultra 7 265 (20 hilos) | `aarch64` — ARMv9 (20 núcleos) | `x86_64` — Intel Core Ultra 7 255HX (20 núcleos) + NPU |
+| **GPU** | **NVIDIA GeForce RTX 5080** (`sm_120`, GB203) | **NVIDIA GB10** (`sm_121`, Grace Blackwell) | **NVIDIA RTX 5070 Mobile** (Blackwell) |
+| **Memoria GPU / Sistema** | **16 GB GDDR7 dedicada** + 60 GiB DDR5 RAM | **128 GB LPDDR5X unificada** (~273 GB/s) | **8 GB GDDR7 dedicada** + 32 GB DDR5 RAM |
+| **Velocidad SmolVLA (450M)** | **`~0.09 s/step` (`~11.0 steps/s`, `2.39 GB` VRAM)** | `~1.24 s/step` (`~0.81 steps/s`) | Inferencia en bucle cerrado a **30 Hz** (~2.5 GB VRAM) |
+| **Velocidad X-VLA (879M)** | **`~0.14 s/step` (`~7.05 steps/s`, `6.21 GB` VRAM)** | Soportado en memoria unificada | Inferencia BF16 (~3.5–4.5 GB VRAM) |
+| **Ventaja Principal** | **Entrenamiento ~13.8x más rápido por paso** | **Capacidad masiva de memoria (>16 GB)** | **Ejecución física en tiempo real junto al SO-101** |
+
+> **Hallazgo Experimental (RTX 5080 vs. PGX):** Curiosamente, la **RTX 5080 es drásticamente más rápida** para entrenar y aumentar datasets que la Lenovo ThinkStation PGX, gracias al ancho de banda de su memoria GDDR7 dedicada y mayor frecuencia de sus Tensor Cores de escritorio (`GB203`). La **Lenovo PGX únicamente resulta ventajosa por su capacidad de memoria (128 GB unificados)** cuando se requiere entrenar modelos gigantes (>3B parámetros sin congelar) o tamaños de lote extremos que excedan los 16 GB de VRAM. Como todas las políticas objetivo para el robot físico (ACT, Diffusion, SmolVLA de 450M y X-VLA de 879M) consumen entre **`2.4 GB` y `7.3 GB` de VRAM** en entrenamiento, la RTX 5080 es la máquina óptima de trabajo diario. Ver detalles completos en [Entrenamiento PGX vs. RTX 5080 y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker).

@@ -1,110 +1,154 @@
-# Entrenamiento en Lenovo PGX (GB10) y Entorno Dockerizado con LeLab
+# Entrenamiento Dockerizado: Workstation RTX 5080 (`rtx-training`) vs. Lenovo PGX (`pgx-training`) y LeLab
 
-Este documento registra la arquitectura del entorno de entrenamiento 100% dockerizado sobre la estación de trabajo **Lenovo ThinkStation PGX (NVIDIA GB10 Grace Blackwell)**, la integración de la interfaz web **[`dcuevasa/leLab`](https://github.com/dcuevasa/leLab)**, las soluciones de ingeniería aplicadas y los hiperparámetros validados experimentalmente para **SmolVLA** y **Diffusion Policy**.
-
----
-
-## 1. Arquitectura de Hardware Asimétrica (Entrenamiento vs. Despliegue)
-
-| Especificación | Estación de Entrenamiento (Lenovo ThinkStation PGX) | Estación de Despliegue Físico (PC Control SO-101) |
-| :--- | :--- | :--- |
-| **Acelerador GPU** | **NVIDIA GB10 (Grace Blackwell, `sm_121`, CUDA 13.0)** | **NVIDIA RTX 5070 Mobile (8 GB GDDR7 VRAM)** |
-| **Memoria** | **128 GB Unified LPDDR5X** (~273 GB/s) | 32 GB DDR5 RAM + **Techo estricto de 8 GB VRAM** |
-| **CPU** | 20 núcleos ARMv9 (`aarch64`) | Intel Core Ultra 7 255HX (20 núcleos) + NPU Arrow Lake |
-| **Rol Operativo** | Entrenamiento masivo (`batch_size=32`), aumentación offline (SAM 2 / YOLO) y barrido de hiperparámetros. | Inferencia en bucle cerrado en tiempo real a **25–30 Hz** junto con cámaras y detector visual. |
+Este documento registra la arquitectura de entrenamiento **100% dockerizada** (cero instalaciones en el host y sin `sudo`) en las dos estaciones de entrenamiento del proyecto —la **Workstation Desktop NVIDIA GeForce RTX 5080 (`rtx-training`)** y la **Lenovo ThinkStation PGX con NVIDIA GB10 (`pgx-training`)**—, el análisis comparativo de rendimiento entre ambas, la integración de **[`dcuevasa/leLab`](https://github.com/dcuevasa/leLab)**, y los resultados empíricos obtenidos entrenando **SmolVLA (450M)**, **X-VLA (879M)** y **Diffusion Policy (~260M)**.
 
 ---
 
-## 2. Entorno 100% Dockerizado y Despliegue de `leLab`
+## 1. Arquitectura de Hardware y Hallazgo Clave: RTX 5080 vs. Lenovo PGX
 
-Para garantizar aislamiento estricto y reproducibilidad sin modificar el sistema operativo host de la PGX:
+| Especificación | **Workstation Principal: RTX 5080 (`rtx-training`)** | **Estación Alternativa: Lenovo PGX (`pgx-training`)** | **PC de Despliegue Físico (Control SO-101)** |
+| :--- | :--- | :--- | :--- |
+| **Sistema / CPU** | Ubuntu 26.04.1 LTS (`x86_64`) — **Intel Core Ultra 7 265** (20 hilos) | Linux (`aarch64`) — 20 núcleos ARMv9 | Linux (`x86_64`) — Intel Core Ultra 7 255HX (20 núcleos) + NPU |
+| **Acelerador GPU** | **NVIDIA GeForce RTX 5080** (`sm_120`, GB203, CUDA 13.2) | **NVIDIA GB10** (Grace Blackwell, `sm_121`, CUDA 13.0) | **NVIDIA RTX 5070 Mobile** (Blackwell) |
+| **Memoria GPU** | **16 GB GDDR7 dedicada** (`16,303 MiB`) | **128 GB LPDDR5X unificada** (~273 GB/s) | **8 GB GDDR7 dedicada** (techo estricto) |
+| **RAM del Sistema** | **60 GiB DDR5** | Compartida con GPU (128 GB total) | 32 GB DDR5 |
+| **Decodificación PyAV** | **`53.9 samples/s`** (1 hilo) / **`86–89 samples/s`** (`8` workers) | `52+ samples/s` (`8` workers) | N/A (cámaras en vivo a 30 FPS) |
+| **Velocidad SmolVLA (450M)** | **`~0.09 s/step` (`~11.0 steps/s`, `2.39 GB` VRAM)** | `~1.24 s/step` (`~0.81 steps/s`, `batch_size=32`) | Inferencia en bucle cerrado a **25–30 Hz** (`~2.5 GB` VRAM) |
+| **Velocidad X-VLA (879M)** | **`~0.14 s/step` (`~7.05 steps/s`, `6.21 GB` VRAM)** | Soportado en memoria unificada | Inferencia en `bfloat16` (`~3.5–4.5 GB` VRAM) |
 
-1. **Imagen Base (`pgx-lerobot:0.6.1`):**
-   * Basada en `nvcr.io/nvidia/pytorch:25.09-py3` (PyTorch `2.9.0a0` compilado nativamente para `sm_121`).
-   * Se bloquearon las versiones de PyTorch/Triton/Flash-Attention en `/etc/pip/constraint.txt` para impedir que `pip` o `uv` reemplacen los binarios de NVIDIA por ruedas genéricas de PyPI incompatibles con Blackwell.
-   * Se desinstaló `torchcodec` por incompatibilidad ABI en `aarch64`, configurando **PyAV (`video_backend=pyav`)** como decodificador por defecto para flujos AV1/MP4.
-2. **Adaptaciones en el Fork [`dcuevasa/leLab`](https://github.com/dcuevasa/leLab):**
-   * **Compilación Frontend sin Node en Host:** [`run_docker.sh`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/leLab/run_docker.sh) construye automáticamente el bundle estático React/Vite (`frontend/dist`) empleando un contenedor efímero `node:22-alpine`.
-   * **Binding de Red en Contenedor:** Se extendió [`lelab/scripts/lelab.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/leLab/lelab/scripts/lelab.py) con soporte para `--host 0.0.0.0` y `--port 8000` (además de variables `LELAB_HOST`/`LELAB_PORT`).
-   * **Instalador Automático de Extras (PEP 668):** Se actualizó [`_build_install_cmd`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/leLab/lelab/utils/system.py) para incluir `--break-system-packages` (en `uv`) y `--user` (en `pip`), permitiendo instalar dependencias adicionales como `diffusers` en `/cache/home/.local` desde la interfaz web.
-   * **Credenciales Persistentes:** [`pgx-training/docker/run.sh`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/pgx-training/docker/run.sh) inyecta automáticamente `HF_TOKEN`, `HF_USER` (`bendca61`) y `WANDB_API_KEY` (`dcuevasa`) desde `~/.bashrc`.
+### Hallazgo Experimental: ¿Por qué la RTX 5080 es drásticamente más rápida y para qué sirve la PGX?
 
-### Comandos Rápidos de Operación
+Al migrar el flujo de trabajo de la **Lenovo ThinkStation PGX (GB10)** a la **Workstation con RTX 5080**, las pruebas empíricas revelaron un contraste fundamental:
+
+1. **La RTX 5080 es ~13.8x más rápida por paso de entrenamiento (`0.09 s/step` vs. `1.24 s/step` en SmolVLA):**
+   * Incluso ajustando por el tamaño de lote (`batch_size=8` en RTX 5080 vs. `batch_size=32` en PGX), la RTX 5080 procesa **`~86–89 muestras/segundo`** frente a **`~25.8 muestras/segundo`** en la GB10 (**~3.4x más throughput real de muestras**), completando 20,000 pasos de SmolVLA en **~28 minutos** y 20,000 pasos de X-VLA en **~47 minutos**.
+   * **Causa técnica:** La RTX 5080 (`GB203`, `sm_120`) dispone de memoria **GDDR7 dedicada de altísimo ancho de banda** y frecuencias de reloj de escritorio muy superiores, mientras que el superchip GB10 de la PGX comparte un bus **LPDDR5X unificado de ~273 GB/s** entre los 20 núcleos ARM y la GPU (~48.1 TFLOPS BF16).
+2. **La Lenovo PGX únicamente es ventajosa cuando se requiere >16 GB de VRAM:**
+   * La única ventaja real de la PGX es su **capacidad de memoria unificada de 128 GB**, útil exclusivamente si se pretende hacer *fine-tuning* completo de modelos VLA gigantes (>3B–7B parámetros como $\pi_0$ u OpenVLA sin congelar) o usar `batch_size=64+` que desborden 16 GB.
+   * Dado que el objetivo de la tesis son políticas desplegables dentro del **presupuesto estricto de 8 GB de VRAM de la RTX 5070 Mobile** del robot físico, todos los modelos candidatos (**ACT ~52M**, **Diffusion ~260M**, **SmolVLA 450M** con `2.39 GB` de VRAM en entrenamiento, y **X-VLA 879M** con `6.21 GB` de VRAM en entrenamiento) caben con amplísimo margen en los **16 GB de la RTX 5080**, haciendo de la RTX 5080 la plataforma ideal de entrenamiento.
+
+---
+
+## 2. Entorno 100% Dockerizado (`rtx-training` y `pgx-training`) y `leLab`
+
+Para garantizar aislamiento estricto y reproducibilidad en ambas máquinas (**cero paquetes instalados en el host y sin `sudo`**):
+
+1. **Repositorio [`rtx-training`](file:///home/dcuevas/Documentos/Tesis/rtx-training) (Imagen `rtx-lerobot:0.6.1` para `x86_64` / `sm_120`):**
+   * Clon adaptado de [`pgx-training`](file:///home/dcuevas/Documentos/Tesis/pgx-training) específicamente para la estación RTX 5080 (`x86_64`, `sm_120`, CUDA 13.2).
+   * Basado en `nvcr.io/nvidia/pytorch:25.09-py3` (PyTorch `2.9.0a0+50eac81` con `flash-attn` y `transformer-engine`).
+   * Congela el stack NGC en `/etc/pip/constraint.txt`, instala `lerobot[training,smolvla,pi,xvla,peft]==0.6.1`, `ultralytics>=8.3.0`, `sam2` (`TORCH_CUDA_ARCH_LIST="12.0"`), `gradio`, `websockets` y dependencias de Grounded-SAM, y desinstala `torchcodec` para usar **PyAV (`video_backend=pyav`)** de forma consistente.
+   * [`rtx-training/docker/run.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/docker/run.sh) detecta automáticamente la raíz del proyecto (`/home/dcuevas/Documentos/Tesis` $\to$ `/workspace`), monta `~/.cache/rtx-docker` en `/cache`, expone la GPU vía CDI (`--device nvidia.com/gpu=all`), ejecuta con el UID:GID del usuario (`--user $(id -u):$(id -g)`) e inyecta `HF_TOKEN`, `HF_USER` y `WANDB_API_KEY` desde `~/.bashrc`.
+2. **Compilación de Grounded-SAM dentro de `rtx-lerobot:0.6.1`:**
+   * Se descargaron [`groundingdino_swint_ogc.pth`](file:///home/dcuevas/Documentos/Tesis/Grounded-Segment-Anything/groundingdino_swint_ogc.pth) (`662 MB`) y [`sam_vit_b_01ec64.pth`](file:///home/dcuevas/Documentos/Tesis/Grounded-Segment-Anything/sam_vit_b_01ec64.pth) (`358 MB`) en `/home/dcuevas/Documentos/Tesis/Grounded-Segment-Anything/`.
+   * Se compiló la extensión C++/CUDA de atención deformable multiescala con `TORCH_CUDA_ARCH_LIST="12.0"`, generando [`_C.cpython-312-x86_64-linux-gnu.so`](file:///home/dcuevas/Documentos/Tesis/Grounded-Segment-Anything/GroundingDINO/groundingdino/_C.cpython-312-x86_64-linux-gnu.so) (`11 MB`).
+3. **Alias de Shell ([`~/.bash_aliases`](file:///home/dcuevas/.bash_aliases)) e Integración con `leLab`:**
+   * Se adaptaron todos los alias al entorno RTX (`cdtesis`, `cdrtx`, `cdlelab`, `cddocs`, `cdplan`, `cdscripts`, `cdvis`, `cdgsam`, `rtx-sh`, `rtx-run`, `rtx-smoke`, `rtx-prune`, `rtx-augment`, `rtx-sam2-cli`, `rtx-sam2-ui`, `rtx-gsam`, `rtx-overfit`, `rtx-train-act`, `rtx-train-smolvla`, `rtx-train-xvla`, `rtx-upload`, `rtx-help`).
+   * El helper `_lelab_run` (`lelab`, `lelab-bg`, `lelab-stop`, `lelab-rebuild`, `lelab-logs`, `lelab-status`) compila automáticamente `leLab/frontend/dist` mediante `node:22-alpine` cuando falta y levanta LeLab en `http://localhost:8000` sobre `rtx-lerobot:0.6.1`.
+
+### Comandos Rápidos de Operación en la Workstation RTX 5080
 
 ```bash
-# Iniciar LeLab en segundo plano en el puerto 8000
-DETACH=1 ~/Tesis/leLab/run_docker.sh
+# Cargar alias (si no están activos en la sesión actual)
+source ~/.bash_aliases
 
-# Reconstruir frontend y reiniciar
-DETACH=1 ~/Tesis/leLab/run_docker.sh --rebuild
+# Verificar entorno, GPU y velocidad de decodificación PyAV (53.9 samples/s)
+rtx-smoke
+
+# Iniciar LeLab en segundo plano en http://localhost:8000 y verificar estado
+lelab-bg
+lelab-status
 
 # Detener el contenedor de LeLab
-~/Tesis/leLab/run_docker.sh --stop
+lelab-stop
 ```
 
 ---
 
-## 3. Hiperparámetros que Funcionaron y Hallazgos Críticos
+## 3. Hiperparámetros, Hallazgos Técnicos y Corridas de Entrenamiento
 
-### A. Hallazgo Crítico: Compatibilidad de Precisión Mixta (`AMP` vs `BFloat16`)
+### A. Hallazgos Críticos de Configuración en LeRobot `0.6.1`
 
-* **En SmolVLA (`smolvla`):** El backbone VLM (`SmolVLM2-500M-Video-Instruct`) se instancia internamente con pesos en **`bfloat16`** (`torch_dtype="bfloat16"`). Si se activa `policy_use_amp = true`, LeRobot habilita el `GradScaler` de `float16` en PyTorch, provocando el error:
-  `NotImplementedError: "_amp_foreach_non_finite_check_and_unscale_cuda" not implemented for 'BFloat16'`.
-  * **Solución:** Para **SmolVLA**, mantener **`Use Automatic Mixed Precision (AMP) = OFF (false)`**. El modelo ya opera nativamente en `bfloat16` sobre los Tensor Cores de la GB10.
-* **En Diffusion Policy (`diffusion`) y ACT (`act`):** Sus pesos base son `float32`.
-  * **Solución:** Activar **`Use Automatic Mixed Precision (AMP) = ON (true)`** para acelerar el entrenamiento ~2.5x mediante FP16 Tensor Cores.
+1. **Etiquetado Obligatorio `v3.0` en Datasets de Hugging Face Hub:**
+   * Todo dataset subido a Hugging Face Hub (como `bendca61/so101-surface-transfer-v1-gsam-obscure`) debe tener el tag de versión `v3.0` (`HfApi().create_tag(repo_id, tag="v3.0", repo_type="dataset")`); de lo contrario, `LeRobotDatasetMetadata` aborta con `RuntimeError: Your dataset must be tagged with a codebase version`.
+2. **Compatibilidad de Precisión Mixta (`AMP` vs `BFloat16`):**
+   * **En SmolVLA (`smolvla`):** `SmolVLM2-500M-Video-Instruct` carga sus pesos nativamente en `bfloat16` (y `SmolVLAConfig` en LeRobot `0.6.1` no acepta la bandera `--policy.dtype=bfloat16` por CLI). Si se activa `--policy.use_amp=true`, PyTorch invoca el `GradScaler` de `float16` sobre tensores `bfloat16`, fallando en el paso 1 con `NotImplementedError: "_amp_foreach_non_finite_check_and_unscale_cuda" not implemented for 'BFloat16'`. **Solución:** usar siempre `--policy.use_amp=false`.
+   * **En X-VLA (`xvla`):** `XVLAConfig` sí expone `--policy.dtype=bfloat16`. Al entrenar con `--policy.dtype=bfloat16`, también debe fijarse `--policy.use_amp=false` junto con `--policy.freeze_vision_encoder=true`.
+   * **En ACT (`act`) y Diffusion (`diffusion`):** Sus pesos son `float32`, por lo que se debe activar `--policy.use_amp=true`.
+3. **Adaptación Automática del Espacio de Acción en X-VLA (`action_mode=auto`):**
+   * El checkpoint preentrenado `lerobot/xvla-base` fue preentrenado con un cabezal de acción de dimensión `20` (`action_mode="ee6d"`). Para adaptarlo limpiamente a los **6 grados de libertad articulares** del brazo SO-101 sin perder los pesos preentrenados del cabezal, se utiliza `--policy.action_mode=auto --policy.max_action_dim=20` junto con `--policy.output_features='{"action": {"type": "ACTION", "shape": [6]}}'`.
+4. **Limitación Estructural de ACT en el Dataset Multi-Destino de 35 Tareas:**
+   * El dataset `bendca61/so101-surface-transfer-v1-gsam-obscure` contiene **54 episodios (22,616 frames)** distribuidos en **35 tareas** que varían tanto el objeto (`mug, bowl, remote, bottle, cellphone`) como la superficie de color destino (`pink, yellow, blue`).
+   * Mientras que **SmolVLA** y **X-VLA** leen el color de destino desde el prompt de texto y localizan el objeto mediante el aislamiento visual (`mode=obscure` en `cam_high`), **ACT no posee codificador de texto**, por lo que no puede saber a cuál de las 3 superficies de color dirigirse si se entrena de extremo a extremo sobre las 35 tareas sin partición previa en subtareas (`split_dataset.py`).
 
 ---
 
-### B. Tabla Comparativa de Corridas Exitosas en PGX
+### B. Corridas Empíricas en la Workstation RTX 5080 (`so101-surface-transfer-v1-gsam-obscure`)
 
-Ambas políticas fueron entrenadas sobre el dataset podado **`bendca61/so101-surface-transfer-v1-pruned`** (15 episodios, 7,787 frames, acción y estado articular de 6-DoF, sin canales de profundidad ni pose cartesiana redundante):
+Entrenamientos ejecutados directamente mediante CLI en contenedores desacoplados (`rtx-lerobot:0.6.1`) sobre el dataset **`bendca61/so101-surface-transfer-v1-gsam-obscure`** (54 episodios, 22,616 frames, 35 tareas):
 
-| Parámetro / Métrica | Corrida 1: **SmolVLA (450M)** | Corrida 2: **Diffusion Policy (~260M)** |
+| Parámetro / Métrica | **Fase 5a: SmolVLA (450M)** ([`05_train_smolvla.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/05_train_smolvla.sh)) | **Fase 5b: X-VLA (879M)** ([`06_train_xvla.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/06_train_xvla.sh)) |
+| :--- | :--- | :--- |
+| **Checkpoint Base** | `lerobot/smolvla_base` (`SmolVLM2-500M` + Action Expert) | `lerobot/xvla-base` (`Florence-2` + `SoftPromptedTransformer`) |
+| **Parámetros Totales / Entrenables** | `450M` totales / **`100M` entrenables** | `879M` totales / **`519M` entrenables** (`freeze_vision_encoder=true`) |
+| **Cámaras Mapeadas** | `cam_high -> image` | `cam_high -> image`, `cam_wrist -> image2` |
+| **`batch_size` / `num_workers`** | `8` / `8` | `8` / `8` |
+| **Precisión** | `bfloat16` nativo (`--policy.use_amp=false`) | `--policy.dtype=bfloat16 --policy.use_amp=false` |
+| **Pasos / Checkpoints** | **20,000 pasos** (`005000`, `010000`, `015000`, `020000`, `last`) | **20,000 pasos** (`005000`, `010000`, `015000`, `020000`, `last`) |
+| **Velocidad en RTX 5080** | **`~10.5–11.5 steps/s` (`~0.09 s/step`, ~28 min total)** | **`~7.05 steps/s` (`~0.139 s/step`, ~47 min total)** |
+| **Throughput de Datos** | `86–89 samples/s` | `56–57 samples/s` (2 cámaras por muestra) |
+| **VRAM Utilizada en RTX 5080** | **`2.39 GB` CUDA** (`2,859 MiB` total en `nvidia-smi`) | **`6.21 GB` CUDA** (`7,293 MiB` total en `nvidia-smi`, 95% util.) |
+| **Convergencia de Loss** | `0.624` (paso 50) $\rightarrow$ `~0.119` (paso 8,000+) | `0.834` (paso 200) $\rightarrow$ `0.150` (paso 1,450) $\rightarrow$ **`0.043` (paso 6,550)** |
+| **Repositorio Publicado en HF** | [`bendca61/smolvla-so101-surface-transfer-gsam-obscure`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-gsam-obscure) | En entrenamiento (`xvla_train`) |
+
+#### Selección Cuantitativa de Checkpoints de SmolVLA (Error L1 de Acción):
+Antes de publicar en Hugging Face Hub, se evaluaron los 4 checkpoints de SmolVLA sobre 16 cuadros muestreados de los episodios `[0, 10, 25, 40]` midiendo el error `mean_L1` entre la acción articular predicha (desnormalizada, 6-DoF) y la acción real demostrada:
+* **Paso `005000`:** `mean_L1 = 5.5347`
+* **Paso `010000`:** `mean_L1 = 3.9988`
+* **Paso `015000`:** `mean_L1 = 2.4815` *(publicado en `checkpoints/015000/` como mejor checkpoint intermedio)*
+* **Paso `020000` (`last`):** `mean_L1 = 2.3613` *(publicado en la raíz del repositorio [`bendca61/smolvla-so101-surface-transfer-gsam-obscure`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-gsam-obscure))*
+
+---
+
+### C. Corridas Históricas de Referencia en Lenovo PGX (`so101-surface-transfer-v1-pruned`, 15 episodios)
+
+Para comparación histórica con la estación **Lenovo ThinkStation PGX (NVIDIA GB10, 128 GB unificados)** sobre el dataset inicial de 15 episodios sin aislar (`bendca61/so101-surface-transfer-v1-pruned`):
+
+| Parámetro / Métrica | Corrida PGX 1: **SmolVLA (450M)** | Corrida PGX 2: **Diffusion Policy (~260M)** |
 | :--- | :--- | :--- |
 | **ID del Job** | `smolvla_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_02-53-40` | `diffusion_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_20-38-40` |
-| **`policy_type`** | `smolvla` (`SmolVLM2-500M` + Action Expert 100M) | `diffusion` (CNN / U-Net Denoising Diffusion) |
-| **`batch_size`** | **`32`** | **`32`** |
-| **`num_workers`** | **`8`** (óptimo para los 20 núcleos ARMv9) | **`8`** |
-| **`policy_device`** | `cuda` | `cuda` |
-| **`policy_use_amp`** | **`false`** *(ejecuta en `bfloat16` nativo)* | **`true`** *(FP16 Mixed Precision activo)* |
-| **`optimizer_type`** | `adamw` (`lr=1e-4` $\rightarrow$ `2.5e-6`, warmup `1000`, decay `30000`) | `adam` (`lr=1e-4`) |
-| **`save_freq` / `log_freq`** | Cada `1,000` pasos / Cada `250` pasos | Cada `1,000` pasos / Cada `250` pasos |
-| **Pasos Completados** | **38,500 pasos** (38 checkpoints guardados: `001000`–`038000`) | **16,228 pasos** (16 checkpoints guardados: `001000`–`016000`) |
-| **Velocidad en GB10** | **~1.24 s/step** | **~0.92 s/step** |
-| **Loss Alcanzado** | **`0.011`** (`grad_norm: 0.303`) | **`0.008`** (`grad_norm: 0.182`) |
-| **VRAM en Inferencia (RTX 5070)** | ~2.5 GB (cabe holgadamente en 8 GB a 25–30 Hz con *chunking* de 50 pasos) | ~2.0 GB (~20 Hz con DDIM) |
+| **`batch_size` / `num_workers`** | `32` / `8` (20 núcleos ARMv9) | `32` / `8` |
+| **`policy_use_amp`** | `false` (`bfloat16` nativo) | `true` (FP16 Mixed Precision) |
+| **Pasos Completados** | `38,500` pasos | `16,228` pasos |
+| **Velocidad en GB10 (PGX)** | **`~1.24 s/step`** *(~13.8x más lento por paso que RTX 5080)* | **`~0.92 s/step`** |
+| **Loss Alcanzado** | `0.011` (`grad_norm: 0.303`) | `0.008` (`grad_norm: 0.182`) |
 | **Tracking W&B** | [Run `n577b5ld`](https://wandb.ai/dcuevasa-ai/smovla-bendca61-so101-surface-transfer-v1-pruned-test/runs/n577b5ld) | [Run `kj5j09sl`](https://wandb.ai/dcuevasa-ai/diffusion-bendca61-so101-surface-transfer-v1-pruned-test/runs/kj5j09sl) |
 
 ---
 
-## 4. Ubicación de Modelos, Checkpoints y Subida a Hugging Face Hub
+## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
 
-### A. Almacenamiento Local en el Host
-Todos los modelos entrenados desde `leLab` se guardan de forma persistente en el host bajo:
+### A. Monitoreo de Entrenamientos en Curso (CLI / Docker)
+```bash
+# Ver barra de progreso y métricas en vivo (Ctrl+C para salir sin detener el contenedor)
+docker logs -f --tail 50 xvla_train
+
+# Filtrar únicamente las líneas de métricas cada 50 pasos
+docker logs -f xvla_train 2>&1 | grep --line-buffered "ot_train.py:641"
+
+# Monitorear VRAM y uso de la RTX 5080 en tiempo real
+gpus
 ```
-~/.cache/pgx-docker/home/.cache/huggingface/lerobot/outputs/train/
-```
-* **Último checkpoint de SmolVLA (Paso 38,000):**
-  `~/.cache/pgx-docker/home/.cache/huggingface/lerobot/outputs/train/smolvla_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_02-53-40/run/checkpoints/last/pretrained_model/`
-* **Último checkpoint de Diffusion Policy (Paso 16,000):**
-  `~/.cache/pgx-docker/home/.cache/huggingface/lerobot/outputs/train/diffusion_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_20-38-40/run/checkpoints/last/pretrained_model/`
 
-Cada directorio `pretrained_model/` contiene el archivo `model.safetensors`, `config.json`, `train_config.json` y los procesadores de normalización listos para despliegue directo.
+### B. Ubicación de Checkpoints y Subida a Hugging Face Hub
+* **Entrenamientos por script CLI (`03`–`06`):** se guardan directamente en `/home/dcuevas/Documentos/Tesis/outputs/train/<nombre_job>/checkpoints/`.
+* **Entrenamientos lanzados desde `leLab`:** se guardan en `~/.cache/rtx-docker/home/.cache/huggingface/lerobot/outputs/train/`.
 
-### B. Script para Subir Checkpoints a Hugging Face Hub
-Se implementó la herramienta [`pgx-training/tools/upload_checkpoint.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/pgx-training/tools/upload_checkpoint.py) para publicar cualquier checkpoint específico o el historial completo en Hugging Face Hub:
+Para publicar el último checkpoint (`last`) o un paso específico mediante [`rtx-training/tools/upload_checkpoint.py`](file:///home/dcuevas/Documentos/Tesis/rtx-training/tools/upload_checkpoint.py) (alias `rtx-upload`):
 
 ```bash
-# Subir el último checkpoint de una corrida específica
-~/Tesis/pgx-training/docker/run.sh python3 /workspace/pgx-training/tools/upload_checkpoint.py \
-    --run_dir /cache/home/.cache/huggingface/lerobot/outputs/train/smolvla_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_02-53-40/run \
-    --repo_id bendca61/smolvla-so101-surface-transfer \
-    --step 38000
-
-# Subir todos los checkpoints intermedios (001000..last)
-~/Tesis/pgx-training/docker/run.sh python3 /workspace/pgx-training/tools/upload_checkpoint.py \
-    --run_dir /cache/home/.cache/huggingface/lerobot/outputs/train/diffusion_bendca61_so101-surface-transfer-v1-pruned_2026-10-29_20-38-40/run \
-    --repo_id bendca61/diffusion-so101-surface-transfer \
-    --all-checkpoints
+# Subir el checkpoint final (last) a la raíz del repositorio en Hugging Face Hub
+rtx-upload \
+    --run_dir /workspace/outputs/train/smolvla_surface_transfer \
+    --repo_id bendca61/smolvla-so101-surface-transfer-gsam-obscure \
+    --step last
 ```

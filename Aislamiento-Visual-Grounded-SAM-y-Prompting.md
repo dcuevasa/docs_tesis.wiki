@@ -41,7 +41,7 @@ Para solucionar de forma definitiva este cuello de botella sin incurrir en el co
 
 ### Arquitectura de la Clase `GroundedSAMDetector`
 
-En [`lerobot_vision_detector/detectors/grounded_sam_detector.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/lerobot_vision_detector/detectors/grounded_sam_detector.py):
+En [`lerobot_vision_detector/detectors/grounded_sam_detector.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/lerobot_vision_detector/detectors/grounded_sam_detector.py):
 
 * **Implementación de `BaseDetector`:** Expone la interfaz estándar de LeRobot (`predict`, `predict_batch`, `annotate`, `set_classes`).
 * **Formateo Dinámico de Text Prompts:** Convierte listas de clases o etiquetas separadas por comas (ej. `"cup, plate, robot"`) a la convención requerida por Grounding DINO: `"cup . plate . robot ."`.
@@ -76,9 +76,9 @@ Durante la ejecución física de tareas de manipulación (por ejemplo, el agarre
 
 Para mitigar esto en el proceso de aumentación offline, se implementó el módulo de seguimiento espacio-temporal basado en **SAM 2 Video Predictor**:
 
-* **Módulo:** [`lerobot_vision_detector/augmentation/sam2_video_annotator.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/lerobot_vision_detector/augmentation/sam2_video_annotator.py)
+* **Módulo:** [`lerobot_vision_detector/augmentation/sam2_video_annotator.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/lerobot_vision_detector/augmentation/sam2_video_annotator.py)
 * **Propagación Temporal Bidireccional:** El usuario o detector define la región de interés en el primer cuadro (mediante *point prompts* o *bounding boxes*), y la memoria temporal de SAM 2 mantiene la máscara consistente a lo largo de todo el video a pesar de oclusiones severas o cambios de iluminación.
-* **Interfaz Gráfica WebUI:** [`scripts/sam2_webui.py`](file:///home/sis.virtual.uniandes.edu.co/d.cuevas/Tesis/lerobot-vision-detector/scripts/sam2_webui.py) basada en Gradio para inspección interactiva y corrección de puntos prompt.
+* **Interfaz Gráfica WebUI:** [`scripts/sam2_webui.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/sam2_webui.py) basada en Gradio para inspección interactiva y corrección de puntos prompt.
 
 ---
 
@@ -112,23 +112,56 @@ flowchart LR
 
 ---
 
+### 4.1. Tareas Multi-Objeto y Multi-Destino: ¿Por qué SmolVLA y X-VLA funcionan directamente y ACT requiere descomposición?
+
+En el dataset de transferencia entre superficies (`54` episodios, `22,616` frames y **`35` tareas distintas** combinando `mug, bowl, remote, bottle, cellphone` con destinos `pink, yellow, blue`), el modo de aumentación visual resalta qué objeto manipular en `cam_high`, pero las tres superficies de color permanecen visibles en la mesa:
+
+* **SmolVLA (`450M`) y X-VLA (`879M`):** Al poseer un codificador visión-lenguaje explícito (`SmolVLM2` y `Florence-2` respectivamente), fusionan la señal visual del objeto resaltado con el token de color de destino presente en el prompt de texto (*"...to the yellow surface"*), pudiendo entrenarse directamente de extremo a extremo sobre las 35 variaciones.
+* **ACT (`~52M`):** En LeRobot `0.6.1`, ACT carece de codificador de lenguaje (solo recibe `observation.state` y `observation.images.*`). Aunque la máscara/oscurecimiento le indica qué objeto recoger, **no tiene forma de saber hacia cuál de las tres superficies de color debe trasladarlo**, por lo que entrenarlo directamente sobre las 35 tareas promedia trayectorias incompatibles. Para usar ACT en este escenario se requiere:
+  1. **Descomposición en Micro-Expertos (`split_dataset.py`):** Separar `pick_in_bbox`, `move_holding` y `place_on_<color>` invocados por el Orquestador VLM, o
+  2. **Filtrado por Ruta Fija:** Entrenar un experto ACT sobre los episodios de un único destino, o
+  3. **Prompting Visual de Destino:** Superponer una marca visual también sobre la superficie destino.
+
+---
+
 ## 5. Pipeline de Ejecución y Datasets Generados
 
-### Dataset Oficial Aumentado con Máscaras Grounded-SAM:
+### A. Dataset Oficial en Modo `obscure` con Exclusión de Robot (RTX 5080):
+* **Repositorio en Hugging Face Hub:** [`bendca61/so101-surface-transfer-v1-gsam-obscure`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-obscure) (etiquetado `v3.0`).
+* **Volumen:** **54 episodios**, **22,616 fotogramas**, **35 tareas** multi-objeto (`mug, bowl, remote, bottle, cellphone`) y multi-superficie (`pink, yellow, blue`).
+* **Modalidad (`--mode obscure`):** Atenúa/oscurece el fondo y distractores (`--distractor_objects "robot"`), resaltando el objeto objetivo extraído dinámicamente del prompt de cada episodio (`--target_from_prompt`) con propagación cada 2 cuadros (`--stride 2`) sobre la cámara cenital `cam_high` (preservando `cam_wrist` intacta).
+* **Comando ejecutado dentro del contenedor `rtx-lerobot:0.6.1`:**
+  ```bash
+  ./rtx-training/docker/run.sh python -m lerobot_vision_detector.cli.augment \
+    --input_repo bendca61/so101-surface-transfer-v1-pruned \
+    --output_repo bendca61/so101-surface-transfer-v1-gsam-obscure \
+    --cameras cam_high \
+    --detector_type grounded_sam \
+    --sam_version vit_b \
+    --mode obscure \
+    --target_objects "mug, bowl, remote, bottle, cellphone" \
+    --distractor_objects "robot" \
+    --target_from_prompt \
+    --stride 2 \
+    --device cuda \
+    --push_to_hub --overwrite
+
+  # Etiquetado obligatorio v3.0 en Hugging Face Hub para LeRobot 0.6.1:
+  ./rtx-training/docker/run.sh python3 -c "from huggingface_hub import HfApi; HfApi().create_tag('bendca61/so101-surface-transfer-v1-gsam-obscure', tag='v3.0', repo_type='dataset', exist_ok=True)"
+  ```
+
+### B. Dataset con Máscaras Grounded-SAM (`seg`):
 * **Repositorio en Hugging Face Hub:** [`bendca61/so101-surface-transfer-v1-gsam-masks`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-masks)
-* **Dataset Fuente:** `bendca61/so101-surface-transfer-v1-pruned` (15 episodios, 7,787 fotogramas).
-* **Modalidad:** `seg` (máscaras de segmentación semi-transparentes sobre los píxeles del objeto objetivo).
-* **Filtro de Objetos:** Exclusivamente el objeto a manipular (`target_objects="cup"`), excluyendo en un 100% el robot (`robot`), gripper y distractores.
-* **Cámaras:** Procesado exclusivamente en la cámara cenital `cam_high`, manteniendo `cam_wrist` con sus valores de píxeles puros sin modificar.
+* **Modalidad:** `seg` (máscaras de segmentación semi-transparentes sobre los píxeles del objeto objetivo en `cam_high`).
 
 ### Script de Aumentación (`02_augment_visual_prompt_gsam.sh`):
 
 ```bash
-cd ~/Tesis
-./pgx-training/docker/run.sh bash /workspace/pgx-training/experiments/02_augment_visual_prompt_gsam.sh \
+cd /home/dcuevas/Documentos/Tesis
+./rtx-training/docker/run.sh bash /workspace/rtx-training/experiments/02_augment_visual_prompt_gsam.sh \
     "bendca61/so101-surface-transfer-v1-pruned" \
     "bendca61/so101-surface-transfer-v1-gsam-masks" \
-    "cup" \
+    "mug, bowl, remote, bottle, cellphone" \
     "vit_b" \
     "seg"
 ```
@@ -138,7 +171,7 @@ cd ~/Tesis
 La suite completa de pruebas unitarias valida la compatibilidad de Grounded-SAM, registros de modelos y envoltorios de cámara:
 
 ```bash
-./pgx-training/docker/run.sh python -m unittest discover -s /workspace/lerobot-vision-detector/tests -p "test_*.py" -v
+./rtx-training/docker/run.sh python -m unittest discover -s /workspace/lerobot-vision-detector/tests -p "test_*.py" -v
 # Ran 21 tests in 38.580s - OK
 ```
 

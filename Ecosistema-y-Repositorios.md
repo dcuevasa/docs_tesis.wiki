@@ -38,7 +38,7 @@
 * **Repositorio en GitHub:** [dcuevasa/Grounded-Segment-Anything](https://github.com/dcuevasa/Grounded-Segment-Anything)
 * **Objetivo:** Empaquetado de Grounded-SAM como biblioteca nativa de Python (`from grounded_sam import GroundedSAM`) para integración transparente en LeRobot sin dependencias sueltas.
 * **Modelos integrados:** Grounding DINO Swin-T (`groundingdino_swint_ogc.pth`), Segment Anything ViT-B (`sam_vit_b_01ec64.pth`) y ViT-H (`sam_vit_h_4b8939.pth`).
-* **Aislamiento de Entorno (Anti-Clash):** Debido a que Grounding DINO compila extensiones C++/CUDA nativas y requiere `"numpy<2.0.0"` y `supervision==0.10.0`, se recomienda ejecutarlo dentro del contenedor Docker (`./pgx-training/docker/run.sh`) o en un entorno virtual segregado (`~/venvs/grounded-sam`) para no colisionar con el stack de PyTorch o LeRobot. Ver guía detallada en [Aislamiento Visual: Grounded-SAM y SAM 2](Aislamiento-Visual-Grounded-SAM-y-Prompting).
+* **Aislamiento de Entorno (Anti-Clash):** Debido a que Grounding DINO compila extensiones C++/CUDA nativas (`_C`), se ejecuta de manera 100% aislada dentro del contenedor Docker (`./rtx-training/docker/run.sh` en la RTX 5080 con `TORCH_CUDA_ARCH_LIST="12.0"` o `./pgx-training/docker/run.sh` en la PGX) o en un entorno virtual segregado (`~/venvs/grounded-sam`) para no colisionar con el stack de PyTorch o LeRobot. Ver guía detallada en [Aislamiento Visual: Grounded-SAM y SAM 2](Aislamiento-Visual-Grounded-SAM-y-Prompting).
 
 ---
 
@@ -76,6 +76,8 @@
   [SinfonIAUniandes/lerobot_teleoperator_so101_haptic](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_haptic) — Interfaz de teleoperación con retroalimentación háptica y de fuerza.
 * **`lerobot_teleoperator_so101_vuer`:**  
   [SinfonIAUniandes/lerobot_teleoperator_so101_vuer](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_vuer) — Interfaz de teleoperación inmersiva web basada en WebXR / Vuer.
+* **`rtx-training` & `pgx-training`:**  
+  Suites de contenedores Docker (`rtx-lerobot:0.6.1` para `x86_64` RTX 5080 `sm_120` y `pgx-lerobot:0.6.1` para `aarch64` Lenovo PGX GB10 `sm_121`) basadas en `nvcr.io/nvidia/pytorch:25.09-py3`. Incluyen lanzadores sin `sudo` (`docker/run.sh`), scripts de aumentación visual offline (`02_augment_visual_prompt*.sh`), entrenamiento reproducible de ACT, SmolVLA y X-VLA (`03`–`06`), pruebas de humo (`smoke_test_env.py`) y publicación de checkpoints (`upload_checkpoint.py`). Ver [Entrenamiento RTX 5080 vs. PGX y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker).
 
 ---
 
