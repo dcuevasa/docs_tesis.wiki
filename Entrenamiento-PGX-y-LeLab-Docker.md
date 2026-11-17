@@ -142,6 +142,15 @@ Políticas entrenadas en la RTX 5080 usando **ambas cámaras (`cam_high` + `cam_
 
 *(Los alias `bendca61/smolvla-so101-surface-transfer-gsam-obscure` y `bendca61/xvla-so101-surface-transfer-gsam-obscure` también quedaron actualizados con los checkpoints dual-camera `-init5`.)*
 
+### E. Corrida Baseline Sin Máscaras Dual-Camera (`so101-surface-transfer-v1-pruned`)
+
+Para contrastar el comportamiento en tiempo real frente a las versiones con prompting visual, se entrenó una línea base **SmolVLA (450M) sin máscaras** directamente sobre [`bendca61/so101-surface-transfer-v1-pruned`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-pruned) usando ambas cámaras (`cam_high -> camera1`, `cam_wrist -> camera2`) y los prompts originales sin modificar (`"Move the <object> from the <c1> surface to the <c2> surface"`):
+* **Pasos / Batch:** `5,000` pasos (`batch_size=8`, `epch: 1.77`)
+* **Tiempo / Velocidad / VRAM:** **`09m 22s`** (`~8.89 steps/s`, `2.96 GB` CUDA)
+* **Loss Final (paso `5K`):** **`0.135`** (`grad_norm: 1.955`)
+* **Repositorio HF Hub:** [`bendca61/smolvla-so101-surface-transfer-pruned`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-pruned) *(también en [`bendca61/smolvla-so101-surface-transfer`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer))*
+* **Script Despliegue 5070:** [`run_unmasked_color_transfer_smolvla_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_unmasked_color_transfer_smolvla_5070.sh) (`--detector.enabled=false`)
+
 ---
 
 ## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
