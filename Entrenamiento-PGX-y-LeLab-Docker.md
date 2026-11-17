@@ -125,6 +125,25 @@ Para comparación histórica con la estación **Lenovo ThinkStation PGX (NVIDIA 
 
 ---
 
+### D. Corridas Dual-Camera en Arquitectura Initial-5-Frames (`so101-surface-transfer-v1-gsam-obscure-init5`)
+
+Políticas entrenadas en la RTX 5080 usando **ambas cámaras (`cam_high` + `cam_wrist`)** sobre el dataset híbrido [`bendca61/so101-surface-transfer-v1-gsam-obscure-init5`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-obscure-init5) (máscara blanca en `cam_high` durante los cuadros `0..4`, cuadros crudos `5..end`, `cam_wrist` cruda, y prompts agnósticos al objeto `"Move the masked object from the <c1> surface to the <c2> surface"`):
+
+| Parámetro / Métrica | **SmolVLA (450M) Init-5** | **X-VLA (879M) Init-5** | **ACT (~52M) Init-5** |
+| :--- | :--- | :--- | :--- |
+| **Script Base** | [`05_train_smolvla.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/05_train_smolvla.sh) | [`06_train_xvla.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/06_train_xvla.sh) | [`04_train_act_full.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/04_train_act_full.sh) |
+| **Cámaras Mapeadas** | `cam_high -> camera1`, `cam_wrist -> camera2` | `cam_high -> image`, `cam_wrist -> image2` | `cam_high`, `cam_wrist` |
+| **`batch_size` / Pasos** | `8` / `5,000` (`epch: 1.77`) | `8` / `5,000` (`epch: 1.77`) | `16` / `5,000` (`epch: 3.54`) |
+| **Velocidad / Tiempo** | `~8.79 steps/s` (**`09m 28s`**) | `~6.91 steps/s` (**`12m 03s`**) | `~6.38 steps/s` (**`13m 04s`**) |
+| **VRAM Utilizada (`mem_gb`)** | **`2.96 GB`** | **`6.21 GB`** | **`6.40 GB`** |
+| **Loss Final (paso `5K`)** | **`0.137`** (`grad_norm: 2.045`) | **`0.048`** (`joints_loss: 0.048`, min `0.044`) | **`0.308`** (`l1_loss: 0.208`, `kld: 0.010`) |
+| **Repositorio HF Hub** | [`smolvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-gsam-obscure-init5) | [`xvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/xvla-so101-surface-transfer-gsam-obscure-init5) | [`act-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/act-so101-surface-transfer-gsam-obscure-init5) |
+| **Script Despliegue 5070** | `run_masked_color_transfer_smolvla_5070.sh` | `run_masked_color_transfer_xvla_5070.sh` | `run_masked_color_transfer_act_5070.sh` |
+
+*(Los alias `bendca61/smolvla-so101-surface-transfer-gsam-obscure` y `bendca61/xvla-so101-surface-transfer-gsam-obscure` también quedaron actualizados con los checkpoints dual-camera `-init5`.)*
+
+---
+
 ## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
 
 ### A. Monitoreo de Entrenamientos en Curso (CLI / Docker)

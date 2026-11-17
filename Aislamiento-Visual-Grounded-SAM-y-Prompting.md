@@ -154,6 +154,18 @@ En el dataset de transferencia entre superficies (`54` episodios, `22,616` frame
 * **Repositorio en Hugging Face Hub:** [`bendca61/so101-surface-transfer-v1-gsam-masks`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-masks)
 * **Modalidad:** `seg` (máscaras de segmentación semi-transparentes sobre los píxeles del objeto objetivo en `cam_high`).
 
+### C. Arquitectura Initial-Frames (1–5 Cuadros Iniciales) para Ejecución en Tiempo Real a 30 Hz:
+Para eliminar el cuello de botella de latencia de ejecutar **Grounded-SAM** cuadro a cuadro durante el despliegue físico en la laptop RTX 5070:
+* **Ejecución en Tiempo Real (`DetectedCameraWrapper` / `eval_policy.py` / `record.py`):** Con `--detector.initial_frames=5 --detector.reuse_initial_detection=true`, `DetectedCameraWrapper` ejecuta Grounded-SAM **únicamente en el frame `0`**, reutiliza esa máscara cacheada en los cuadros `0..4` (`<1 ms`), y a partir del cuadro `5` **omite por completo la detección y anotación** devolviendo los cuadros crudos a **30 Hz (0 ms de sobrecarga)**, reiniciando el contador por episodio mediante `reset_robot_cameras(robot)`.
+* **Prompt Agnóstico al Objeto (`9` Tareas Normalizadas):** En el dataset híbrido se normalizaron los 35 prompts originales hacia `"Move the masked object from the <c1> surface to the <c2> surface"`, obligando a la política a inferir el objeto objetivo desde la máscara inicial de `cam_high` sin sesgos léxicos.
+* **Dataset Híbrido Reutilizando Cuadros Existentes ([`scripts/mix_initial_frames_dataset.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/mix_initial_frames_dataset.py)):**
+  * **Repositorio en Hugging Face Hub:** [`bendca61/so101-surface-transfer-v1-gsam-obscure-init5`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-obscure-init5) (`v3.0`, `54` episodios, `22,616` cuadros, `9` tareas, `cam_high` con máscara en frames `0..4` y video crudo desde frame `5` en adelante; `cam_wrist` cruda en todo el episodio).
+  ```bash
+  ./rtx-training/docker/run.sh python3 /workspace/lerobot-vision-detector/scripts/mix_initial_frames_dataset.py \
+    --initial_frames 5 --overwrite --push_to_hub
+  ```
+* También se añadió `--initial_frames` directamente en [`cli/augment.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/lerobot_vision_detector/cli/augment.py) y [`augmentation/annotator.py`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/lerobot_vision_detector/augmentation/annotator.py) para futuras aumentaciones desde cero.
+
 ### Script de Aumentación (`02_augment_visual_prompt_gsam.sh`):
 
 ```bash
