@@ -153,6 +153,26 @@ Para contrastar el comportamiento en tiempo real frente a las versiones con prom
 
 ---
 
+### F. Especialistas ACT Dual-Camera por Combinación de Colores (`act-so101-init5-<c1>-to-<c2>`)
+
+Dado que **ACT** no recibe el prompt de texto, se entrenaron **9 modelos ACT independientes** (uno por cada par $(c_a, c_b) \in \{\text{pink}, \text{yellow}, \text{blue}\}^2$) usando [`07_train_act_color_pairs.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/07_train_act_color_pairs.sh) sobre [`bendca61/so101-surface-transfer-v1-gsam-obscure-init5`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-gsam-obscure-init5) (`cam_high` enmascarado los primeros 5 cuadros + `cam_wrist` crudo, `batch_size=8`, `~3.53–3.55 GB` VRAM cada uno):
+
+| Combinación (`color a -> color b`) | Episodios (`frames`) | Pasos / Tiempo | Loss / `l1_loss` Final | Repositorio HF Hub |
+| :--- | :--- | :--- | :--- | :--- |
+| **`pink -> yellow`** | `[0,19,23,33,45,53]` (`2,595`) | `3,000` / `07m 55s` | `0.709` / `0.177` | [`bendca61/act-so101-init5-pink-to-yellow`](https://huggingface.co/bendca61/act-so101-init5-pink-to-yellow) |
+| **`pink -> blue`** | `[2,6,15,37,47]` (`2,592`) | `3,000` / `07m 54s` | `0.680` / `0.164` | [`bendca61/act-so101-init5-pink-to-blue`](https://huggingface.co/bendca61/act-so101-init5-pink-to-blue) |
+| **`yellow -> pink`** | `[1,3,7,8,17,18,20,24,32]` (`5,243`) | `3,000` / `07m 43s` | `0.748` / `0.221` | [`bendca61/act-so101-init5-yellow-to-pink`](https://huggingface.co/bendca61/act-so101-init5-yellow-to-pink) |
+| **`yellow -> blue`** | `[9,11,22,29,31,35,43,46]` (`3,101`) | `3,000` / `07m 56s` | `0.723` / `0.191` | [`bendca61/act-so101-init5-yellow-to-blue`](https://huggingface.co/bendca61/act-so101-init5-yellow-to-blue) |
+| **`blue -> pink`** | `[5,21,30,34,36,52]` (`4,341`) | `3,000` / `07m 54s` | `0.750` / `0.234` | [`bendca61/act-so101-init5-blue-to-pink`](https://huggingface.co/bendca61/act-so101-init5-blue-to-pink) |
+| **`blue -> yellow`** | `[4,10,16,26,42,44,48]` (`3,590`) | `3,000` / `07m 45s` | `0.722` / `0.197` | [`bendca61/act-so101-init5-blue-to-yellow`](https://huggingface.co/bendca61/act-so101-init5-blue-to-yellow) |
+| **`pink -> pink`** | `[14,25,40,51]` (`434`) | `1,500` / `04m 07s` | `1.061` / `0.038` | [`bendca61/act-so101-init5-pink-to-pink`](https://huggingface.co/bendca61/act-so101-init5-pink-to-pink) |
+| **`yellow -> yellow`** | `[13,27,41,50]` (`365`) | `1,500` / `04m 08s` | `1.069` / `0.039` | [`bendca61/act-so101-init5-yellow-to-yellow`](https://huggingface.co/bendca61/act-so101-init5-yellow-to-yellow) |
+| **`blue -> blue`** | `[12,28,38,39,49]` (`355`) | `1,500` / `03m 44s` | `1.099` / `0.041` | [`bendca61/act-so101-init5-blue-to-blue`](https://huggingface.co/bendca61/act-so101-init5-blue-to-blue) |
+
+Los scripts [`run_masked_color_transfer_act_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_masked_color_transfer_act_5070.sh) y [`eval_masked_color_transfer_act.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/eval_masked_color_transfer_act.sh) resuelven automáticamente `bendca61/act-so101-init5-${SOURCE_COLOR}-to-${DEST_COLOR}` al recibir `<objeto> <color_a> <color_b>`.
+
+---
+
 ## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
 
 ### A. Monitoreo de Entrenamientos en Curso (CLI / Docker)
