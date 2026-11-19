@@ -171,6 +171,14 @@ Dado que **ACT** no recibe el prompt de texto, se entrenaron **9 modelos ACT ind
 
 Los scripts [`run_masked_color_transfer_act_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_masked_color_transfer_act_5070.sh) y [`eval_masked_color_transfer_act.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/eval_masked_color_transfer_act.sh) resuelven automáticamente `bendca61/act-so101-init5-${SOURCE_COLOR}-to-${DEST_COLOR}` al recibir `<objeto> <color_a> <color_b>`.
 
+### G. Especialista ACT Sin Máscaras: Taza Amarillo $\to$ Rosado (`act-so101-mug-yellow-to-pink`)
+
+Para comparar desempeño directo sin máscaras en un objeto y trayectoria fijos (`"Move the mug from the yellow surface to the pink surface"`), se entrenó ACT dual-camera (`cam_high` + `cam_wrist`) sobre los episodios `[1, 3, 7, 8]` (`4` episodios, `2,528` cuadros) de [`bendca61/so101-surface-transfer-v1-pruned`](https://huggingface.co/datasets/bendca61/so101-surface-transfer-v1-pruned):
+* **Pasos / Batch / Tiempo:** `5,000` pasos (`batch_size=8`, `15.82` épocas) en **`06m 08s`** (`~13.59 steps/s`, `3.55 GB` VRAM)
+* **Loss Final (paso `5K`):** `0.282` (`l1_loss: 0.120`, `kld_loss: 0.016`)
+* **Repositorio HF Hub:** [`bendca61/act-so101-mug-yellow-to-pink`](https://huggingface.co/bendca61/act-so101-mug-yellow-to-pink)
+* **Script Despliegue 5070:** [`run_unmasked_mug_yellow_to_pink_act_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_unmasked_mug_yellow_to_pink_act_5070.sh) (`--detector.enabled=false`)
+
 ---
 
 ## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
