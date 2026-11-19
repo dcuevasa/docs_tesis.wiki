@@ -179,6 +179,14 @@ Para comparar desempeño directo sin máscaras en un objeto y trayectoria fijos 
 * **Repositorio HF Hub:** [`bendca61/act-so101-mug-yellow-to-pink`](https://huggingface.co/bendca61/act-so101-mug-yellow-to-pink)
 * **Script Despliegue 5070:** [`run_unmasked_mug_yellow_to_pink_act_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_unmasked_mug_yellow_to_pink_act_5070.sh) (`--detector.enabled=false`)
 
+### H. Especialista ACT Bloque Rojo Azul $\to$ Rosado (`act-so101-red-block-blue-to-pink`)
+
+Se podó el dataset original [`bendca61/so101-red-block-blue-to-pink-v1`](https://huggingface.co/datasets/bendca61/so101-red-block-blue-to-pink-v1) (`51` episodios, `17,807` cuadros) eliminando canales de profundidad y recortando `observation.state` de 13D a 6-DoF ([`01_prune_dataset.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/01_prune_dataset.sh) $\to$ [`bendca61/so101-red-block-blue-to-pink-v1-pruned`](https://huggingface.co/datasets/bendca61/so101-red-block-blue-to-pink-v1-pruned), tag `v3.0`), y se entrenó ACT dual-camera (`cam_high` + `cam_wrist`):
+* **Pasos / Batch / Tiempo:** `5,000` pasos (`batch_size=16`, `4.49` épocas) en **`12m 10s`** (`~6.84 steps/s`, `6.40 GB` VRAM)
+* **Loss Final (paso `5K`):** `0.298` (`l1_loss: 0.198`, `kld_loss: 0.010`)
+* **Repositorio HF Hub:** [`bendca61/act-so101-red-block-blue-to-pink`](https://huggingface.co/bendca61/act-so101-red-block-blue-to-pink)
+* **Script Despliegue 5070:** [`run_red_block_blue_to_pink_act_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_red_block_blue_to_pink_act_5070.sh) (`--detector.enabled=false`)
+
 ---
 
 ## 4. Monitoreo en Tiempo Real y Subida de Checkpoints a Hugging Face Hub
