@@ -140,7 +140,14 @@ Políticas entrenadas en la RTX 5080 usando **ambas cámaras (`cam_high` + `cam_
 | **Repositorio HF Hub** | [`smolvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-gsam-obscure-init5) | [`xvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/xvla-so101-surface-transfer-gsam-obscure-init5) | [`act-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/act-so101-surface-transfer-gsam-obscure-init5) |
 | **Script Despliegue 5070** | `run_masked_color_transfer_smolvla_5070.sh` | `run_masked_color_transfer_xvla_5070.sh` | `run_masked_color_transfer_act_5070.sh` |
 
-*(Los alias `bendca61/smolvla-so101-surface-transfer-gsam-obscure` y `bendca61/xvla-so101-surface-transfer-gsam-obscure` también quedaron actualizados con los checkpoints dual-camera `-init5`.)*
+*(Actualización `2026-11-24` — Convergencia completa `20K @ batch_size=16` para modelos `init5` y corrección del subentrenamiento previo de `5K`:)*
+
+| Modelo `Init-5` Convergido (`20K @ bs=16`) | Épocas / Tiempo / VRAM | Loss (`5K -> 10K -> 15K -> 20K`) | Evaluación (`18` eps, `chunk_L1` / `med` / `PreGrasp`) | Grasp Wrist Share | Repo HF Hub (Root / SHA) |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **SmolVLA Init-5 (`20K`)** | `14.15` / `59m 40s` / `4.61 GB` | `0.107 -> 0.059 -> 0.038 -> 0.036` | **`2.35°`** / `1.75°` / **`1.71°`** *(vs `6.91°` a `1.8` ep)* | `33.8%` | [`smolvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-gsam-obscure-init5) (`020000`, `e7281c1e`) |
+| **X-VLA Init-5 (`20K`)** | `14.15` / `1h 23m 20s` / `8.76 GB` | `0.030 -> 0.015 -> 0.010 -> 0.009` | **`2.21°`** / **`1.64°`** / **`1.37°`** *(vs `4.98°` a `1.8` ep)* | **`41.6%`** | [`xvla-so101-surface-transfer-gsam-obscure-init5`](https://huggingface.co/bendca61/xvla-so101-surface-transfer-gsam-obscure-init5) (**`015000`**, `a734b632`) |
+
+*(Nota: en **X-VLA Init-5**, el barrido por checkpoints determinó que `015000` (`10.61` épocas) obtiene mejor generalización espacial en Batch 2 que `020000` (`1.94°` vs `4.07°`), por lo que `015000` fue promovido a la raíz del repositorio en HF Hub manteniendo `005000`–`020000` en `checkpoints/`.)*
 
 ### E. Corrida Baseline Sin Máscaras Dual-Camera (`so101-surface-transfer-v1-pruned`)
 
@@ -214,6 +221,24 @@ Para evaluar una política generativa multimodal con **encoders visuales ResNet1
 * **Ablación `cam_wrist` vs. `cam_high` (aproximación de agarre):** `swap_wrist = 4.37°` (máx **`13.62°`**) vs. `swap_high = 10.35°` (**`2.4×`**) — la mayor sensibilidad a `cam_wrist` entre ACT (`3.7×`), SmolVLA (`2.7×`) y Diffusion (`2.4×`)
 * **Repositorio HF Hub:** [`bendca61/diffusion-so101-red-block-blue-to-pink`](https://huggingface.co/bendca61/diffusion-so101-red-block-blue-to-pink) (`root` = `030000`, `sha: 079d2db29c04d9ca930ac13377fbf7de057d5673`, más `checkpoints/005000`..`030000`)
 * **Script Despliegue 5070:** [`run_red_block_blue_to_pink_diffusion_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_red_block_blue_to_pink_diffusion_5070.sh) (`--detector.enabled=false`, con fallback `UC599 -> UC684`)
+
+### K. Especialista SmolVLA con VLM Descongelado (`smolvla-so101-red-block-blue-to-pink-vlm`)
+
+Para probar experimentalmente si descongelar el conector multimodal Pixel-Shuffle (`11.80M`) y las capas del LLM (`0..14` de SmolLM2, manteniendo `SigLIP` congelado y `--policy.train_expert_only=false`, `--policy.freeze_vision_encoder=true`) incrementa la atención visual sobre `cam_wrist` (`camera2`), se entrenó **SmolVLA (306.47M entrenables / 450.05M totales)** exclusivamente sobre [`bendca61/so101-red-block-blue-to-pink-v1-pruned`](https://huggingface.co/datasets/bendca61/so101-red-block-blue-to-pink-v1-pruned) con [`10_train_smolvla_red_block_vlm.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/10_train_smolvla_red_block_vlm.sh) (`lr=5e-5`, decaimiento coseno a `2.5e-6`, fotometría activa con `affine.weight=0.0`):
+* **Pasos / Batch / Tiempo / VRAM:** `25,000` pasos (`batch_size=16`, `400,000` muestras, `16.22` épocas) en **`1h 21m 49s`** (`5.09`–`5.16 steps/s`, `6.03 GB` VRAM)
+* **Progresión de Loss:** `200`: `0.583` $\rightarrow$ `1K`: `0.278` $\rightarrow$ `5K`: `0.117` $\rightarrow$ `10K`: `0.077` $\rightarrow$ `15K`: `0.059` $\rightarrow$ `20K`: `0.054` $\rightarrow$ **`25K`: `0.050`** (`grdn: 1.397`, `lr: 2.5e-6`)
+* **Barrido de Checkpoints (`12` eps, `chunk50 L1`):** `005K`: `6.33°` $\rightarrow$ `010K`: `5.22°` $\rightarrow$ `015K`: `3.66°` $\rightarrow$ `020K`: `3.15°` $\rightarrow$ **`025K`: `3.07°` media / `2.65°` mediana** *(evaluación completa en 24 eps: `3.37°` media / `2.36°` pre-grasp / `27.9%` wrist share)*
+* **Repositorio HF Hub:** [`bendca61/smolvla-so101-red-block-blue-to-pink-vlm`](https://huggingface.co/bendca61/smolvla-so101-red-block-blue-to-pink-vlm) (`root` = `025000`, `sha: 85b7b356f1629d976fe47888f5cacac4055ba7cb`, más `checkpoints/005000`..`025000`)
+* **Script Despliegue 5070:** [`run_red_block_blue_to_pink_smolvla_vlm_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_red_block_blue_to_pink_smolvla_vlm_5070.sh)
+
+### L. Especialista X-VLA (0.9B) Bloque Rojo (`xvla-so101-red-block-blue-to-pink`)
+
+Para completar la comparativa de las 4 familias arquitectónicas (`ACT`, `Diffusion`, `SmolVLA`, `X-VLA`) sobre el dataset limpio de `74` episodios sin máscaras, se ajustó **X-VLA (`lerobot/xvla-base`: Florence-2 dual-view + 32 *soft prompts* + Transformer DiT de 24 capas, `518.85M` entrenables / `879.48M` totales)** usando [`11_train_xvla_red_block.sh`](file:///home/dcuevas/Documentos/Tesis/rtx-training/experiments/11_train_xvla_red_block.sh) (`bfloat16`, `action_mode=auto`, `max_action_dim=20`, `chunk_size=30`, `image`=`cam_high`, `image2`=`cam_wrist`, fotometría activa con `affine.weight=0.0`):
+* **Pasos / Batch / Tiempo / VRAM:** `25,000` pasos (`batch_size=16`, `400,000` muestras, `16.22` épocas) en **`1h 44m 01s`** (`4.01`–`4.04 steps/s`, **`8.76 GB`** VRAM)
+* **Progresión de Loss:** `200`: `1.002` $\rightarrow$ `1K`: `0.215` $\rightarrow$ `5K`: `0.037` $\rightarrow$ `10K`: `0.023` $\rightarrow$ `15K`: `0.015` $\rightarrow$ `20K`: `0.011` $\rightarrow$ **`25K`: `0.012`** (`grdn: 2.004`, `lr: 2.5e-7`)
+* **Barrido de Checkpoints (`12` eps, `chunk30 L1`):** `005K`: `5.34°` $\rightarrow$ `010K`: `4.64°` $\rightarrow$ `015K`: `3.80°` $\rightarrow$ **`020K`: `3.14°` / `2.07°` med (`pregrasp 1.75°`, `distal 1.61°`)** vs. `025K`: `3.14°` / `2.13°` med $\rightarrow$ **`020000` promovido a raíz** *(benchmark completo 24 eps: **`2.85°` media / `2.09°` med / `1.95°` pre-grasp / `38.9%–39.7%` uso de `cam_wrist`** — líder global)*
+* **Repositorio HF Hub:** [`bendca61/xvla-so101-red-block-blue-to-pink`](https://huggingface.co/bendca61/xvla-so101-red-block-blue-to-pink) (`root` = `020000`, `sha: 2696fe938d98e3b26fd2997589f60c367d95949b`, más `checkpoints/005000`..`025000`)
+* **Script Despliegue 5070:** [`run_red_block_blue_to_pink_xvla_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_red_block_blue_to_pink_xvla_5070.sh)
 
 ---
 

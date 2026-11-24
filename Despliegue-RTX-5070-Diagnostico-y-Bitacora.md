@@ -1,6 +1,6 @@
-# Despliegue Físico en RTX 5070 (`SinfonIA`), Diagnóstico y Bitácora Técnica (`2026-10-20` – `2026-11-23`)
+# Despliegue Físico en RTX 5070 (`SinfonIA`), Diagnóstico y Bitácora Técnica (`2026-10-20` – `2026-11-24`)
 
-Este documento consolida todo el trabajo experimental, depuración de tiempo real, auditoría de datasets, recuperación de telemetría, suavizado de inferencia y hallazgos empíricos acumulados entre el **20 de octubre y el 23 de noviembre de 2026** sobre la laptop de despliegue físico (**NVIDIA RTX 5070 Mobile, 8 GB VRAM**) en conjunto con la estación de entrenamiento (**NVIDIA RTX 5080, 16 GB VRAM**).
+Este documento consolida todo el trabajo experimental, depuración de tiempo real, auditoría de datasets, recuperación de telemetría, suavizado de inferencia, **benchmark cuantitativo multi-modelo (`7` políticas Bloque Rojo y `5` políticas `Init-5`)**, y hallazgos empíricos acumulados entre el **20 de octubre y el 24 de noviembre de 2026** sobre la laptop de despliegue físico (**NVIDIA RTX 5070 Mobile, 8 GB VRAM**) en conjunto con la estación de entrenamiento (**NVIDIA RTX 5080, 16 GB VRAM**).
 
 ---
 
@@ -111,7 +111,90 @@ Para diagnosticar por qué la pinza se posiciona correctamente según `cam_high`
 
 ### B. Pendientes de Sincronización en la Laptop RTX 5070 (`SinfonIA`)
 * **Push bloqueado en `lerobot-vision-detector`:** La laptop tiene `3` commits locales (`d4811b7`, `f5c89d3`, `f83c894`) más cambios sin commitear en `_runtime.py`, `tests/test_cli_runtime.py`, `run_red_block_blue_to_pink_act_5070.sh` y `run_red_block_blue_to_pink_smolvla_5070.sh` (y el script sin rastrear `run_smolvla_5070_surface_transfer_raw.sh`). El push falló con HTTP `403` por credenciales HTTPS cacheadas de `CamMV` en lugar de `dcuevasa`; debe hacerse commit, correr `pytest -v tests/` y empujar usando SSH/token de `dcuevasa`.
-* **Pruebas físicas abiertas en SO-101 (mesa limpia, bloque rojo *studs up*):**
-  1. **ACT `v2` (`6a9aca73...`, `chunk_size=50`)** con `--policy.n_action_steps=15` o `--policy.n_action_steps=1 --policy.temporal_ensemble_coeff=0.01`.
-  2. **SmolVLA `11.84` ep (`035000`, `721cfca2...`)** con suavizado Opción 1 (`./scripts/run_red_block_blue_to_pink_smolvla_5070.sh`) y prueba A/B con `--policy.n_action_steps=20`.
-  3. **Diffusion Policy (`030000`, `079d2db2...`, `DDIM 16 steps`, `chunk_d2=0.21`)** publicado en [`bendca61/diffusion-so101-red-block-blue-to-pink`](https://huggingface.co/bendca61/diffusion-so101-red-block-blue-to-pink) (`./scripts/run_red_block_blue_to_pink_diffusion_5070.sh`).
+* **Pruebas físicas abiertas en SO-101 (mesa limpia, bloque rojo *studs up* + transferencia multi-objeto):**
+  1. **X-VLA Especialista Bloque Rojo (`bendca61/xvla-so101-red-block-blue-to-pink`, `2696fe93...`, `020000`, `chunk=30`)** — **Prioridad #1 en bloque rojo** (`1.95°` pre-grasp, `38.9%–39.7%` uso de `cam_wrist`): `./scripts/run_red_block_blue_to_pink_xvla_5070.sh` (y prueba A/B con `--policy.n_action_steps=15`).
+  2. **SmolVLA Mixto 11.84 ep (`bendca61/smolvla-so101-surface-transfer-and-red-block-mix`, `721cfca2...`) vs. Especialista VLM Descongelado 16.22 ep (`bendca61/smolvla-so101-red-block-blue-to-pink-vlm`, `85b7b356...`):** `./scripts/run_red_block_blue_to_pink_smolvla_5070.sh` y `./scripts/run_red_block_blue_to_pink_smolvla_vlm_5070.sh`.
+  3. **Diffusion Policy (`bendca61/diffusion-so101-red-block-blue-to-pink`, `079d2db2...`, `DDIM 16 steps`)** con horizonte corto para suprimir deriva de largo plazo: `./scripts/run_red_block_blue_to_pink_diffusion_5070.sh --policy.n_action_steps=16`.
+  4. **ACT `v2` (`6a9aca73...`, `chunk=50`)**: `./scripts/run_red_block_blue_to_pink_act_5070.sh --policy.n_action_steps=15`.
+  5. **Modelos `Init-5` Convergidos (transferencia multi-objeto con máscara GSAM primeros 5 cuadros):** `./scripts/run_masked_color_transfer_xvla_5070.sh` (`a734b632...`, `015000`, `2.21°`) y `./scripts/run_masked_color_transfer_smolvla_5070.sh` (`e7281c1e...`, `020000`, `2.35°`).
+
+*(Todos los scripts RTX 5070 ya integran el fallback automático de cámara de muñeca `UC599 -> UC684` en `lerobot-vision-detector/scripts/` y `scripts_lerobot/sinfonia/`.)*
+
+---
+
+## 6. Benchmark Cuantitativo Multi-Modelo, Telemetría Física y Protocolo de Laboratorio (`2026-11-24`)
+
+Mediante [`rtx-training/tools/evaluate_policy_benchmark.py`](file:///home/dcuevas/Documentos/Tesis/rtx-training/tools/evaluate_policy_benchmark.py) se evaluaron uniformemente en RTX 5080 las **7 políticas de Bloque Rojo** (`24` episodios estratificados entre Lote 1 `0..50` y Lote 2 `51..73` + ablación multi-fase sobre `12` episodios) y las **5 políticas `Init-5` de Transferencia Multi-Objeto** (`18` episodios + ablación sobre `10` episodios).
+
+### A. Comparativa Global, Fases Críticas y 6-DoF — Bloque Rojo (`24` Episodios)
+
+| Política (`H`) | Chunk L1 (media / med / p90) | `step0` L1 | Pre-Grasp (`t-15`) | Distal Muñeca | Error Timing Cierre | Tasa Freeze | Latencia (5080) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`XVLA_Spec_13.0ep`** (`xvla`, `30`) | **`2.85°`** / `2.09°` / `4.68°` | `1.88°` | **`1.95°`** | `1.54°` | `3.0 f` | `4.2%` | `42.6 ms` |
+| **`ACT_v2_chunk50`** (`act`, `50`) | `2.90°` / `2.81°` / **`3.78°`** | `2.37°` | `2.97°` | `2.99°` | **`2.5 f`** | **`0.0%`** | **`6.6 ms`** |
+| **`SmolVLA_Mix_11.8ep`** (`smolvla`, `50`) | `3.22°` / `2.23°` / `7.15°` | **`1.60°`** | `2.02°` | `1.84°` | `2.8 f` | **`0.0%`** | `101.2 ms` |
+| **`ACT_v1_chunk100`** (`act`, `50`) | `3.24°` / `2.75°` / `5.01°` | `2.45°` | `2.69°` | `2.60°` | `3.0 f` | `0.0%` | `6.4 ms` |
+| **`SmolVLA_Spec_VLM_16.2ep`** (`smolvla`, `50`) | `3.37°` / `2.79°` / `5.43°` | `2.22°` | `2.36°` | `2.09°` | `3.3 f` | **`0.0%`** | `100.9 ms` |
+| **`Diffusion_DDIM16`** (`diffusion`, `32`) | `3.44°` / **`2.01°`** / `8.16°` | `1.85°` | `2.23°` | **`1.32°`** | `4.6 f` | `4.2%` | `89.8 ms` |
+| **`SmolVLA_Mix_3.4ep`** *(subentrenado)* | `5.31°` / `4.87°` / `7.81°` | `2.98°` | `4.19°` | `3.50°` | `5.0 f` | `0.0%` | `101.0 ms` |
+
+| Política | `shoulder_pan` | `shoulder_lift` | `elbow_flex` | `wrist_flex` | `wrist_roll` | `gripper` | Batch 1 / Batch 2 | Brillo `+25%` / `-25%` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`XVLA_Spec_13.0ep`** | **`1.99°`** | `4.60°` | **`3.57°`** | **`3.32°`** | **`1.47°`** | `2.15°` | `2.97°` / **`2.57°`** | `1.86°` / `2.00°` |
+| **`ACT_v2_chunk50`** | `2.93°` | **`3.65°`** | `3.56°` | `3.62°` | `2.18°` | **`1.46°`** | `2.95°` / `2.78°` | `3.08°` / `3.16°` |
+| **`SmolVLA_Mix_11.8ep`** | `2.58°` | `5.10°` | `4.00°` | `3.41°` | `1.92°` | `2.32°` | `3.24°` / `3.17°` | `2.11°` / `1.96°` |
+| **`SmolVLA_Spec_VLM_16.2ep`** | `2.63°` | `5.06°` | `4.33°` | `3.78°` | `2.09°` | `2.34°` | `3.24°` / `3.69°` | `2.31°` / `2.44°` |
+| **`Diffusion_DDIM16`** | `2.39°` | `5.35°` | `3.89°` | `4.09°` | `1.85°` | `3.06°` | `3.46°` / `3.38°` | `2.31°` / `2.43°` |
+
+### B. Suavidad, Salto en Frontera (`k=20`), Deriva en Horizonte Abierto y Uso Real de `cam_wrist`
+
+| Política | GT `d2` | Crudo `d1 / d2 / d3` | Opt-1 `d1 / d2` | Salto Frontera Crudo / Opt-1 | Horizonte `k=1 -> 15 -> 30` | Transit Wrist % | Pre-Grasp Wrist % (`h/w`) | Grasp Wrist % |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`XVLA_Spec_13.0ep`** | `0.24` | `0.85 / 0.40 / 0.68` | `0.81 / 0.16` | `2.07°` / **`0.19°`** | `1.88° -> 2.32° -> 2.85°` | **`34.8%`** | **`38.9%`** (`1.57×`) | **`39.7%`** |
+| **`Diffusion_DDIM16`** | `0.24` | `0.89 / 0.25 / 0.32` | `0.84 / 0.14` | `1.97°` / `0.18°` | `1.85° -> 3.06° -> 3.42°` | `17.8%` | `32.5%` (`2.08×`) | `27.4%` |
+| **`SmolVLA_Spec_VLM_16.2ep`** | `0.21` | `1.40 / 1.73 / 3.09` | `0.91 / 0.29` | `2.70°` / `0.24°` | `2.22° -> 3.00° -> 3.40°` | `29.9%` | `27.9%` (`2.59×`) | `24.9%` |
+| **`SmolVLA_Mix_11.8ep`** | `0.21` | `1.12 / 1.01 / 1.75` | `0.89 / 0.22` | `2.23°` / `0.20°` | `1.60° -> 2.74° -> 3.27°` | `23.1%` | `27.0%` (`2.71×`) | `25.7%` |
+| **`ACT_v2_chunk50`** | `0.21` | `0.92 / 0.59 / 1.04` | `0.87 / 0.15` | `2.02°` / `0.18°` | `2.37° -> 2.54° -> 2.74°` | `18.9%` | `24.0%` (`3.16×`) | `15.6%` |
+| **`ACT_v1_chunk100`** | `0.21` | `0.95 / 0.67 / 1.19` | `0.89 / 0.14` | `2.44°` / `0.23°` | `2.45° -> 3.01° -> 3.27°` | `13.5%` | `13.1%` (`6.65×`) | `10.5%` |
+
+### C. Transferencia Multi-Objeto Enmascarada `Init-5` (`18` Episodios) y Telemetría de Rollout Físico
+
+| Modelo `Init-5` | Chunk L1 (media / med / p90) | `step0` | Pre-Grasp | Distal Muñeca | `d2` Crudo / Opt-1 | Pre-Grasp Wrist % | Grasp Wrist % |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`ACT_Init5_3.5ep`** | `6.65°` / `6.32°` / `10.17°` | `6.18°` | `6.66°` | `5.47°` | `1.05` / `0.12` | `17.7%` | `22.0%` |
+| **`SmolVLA_Init5_1.8ep`** *(antiguo)* | `6.91°` / `6.14°` / `13.68°` | `3.56°` | `5.22°` | `4.27°` | `3.31` / `0.45` | `36.6%` | `42.2%` |
+| **`SmolVLA_Init5_14.2ep`** *(nuevo)* | **`2.35°` / `1.75°` / `4.15°`** | **`1.33°`** | `1.71°` | `1.41°` | `1.07` / `0.18` | `21.4%` | `33.8%` |
+| **`XVLA_Init5_1.8ep`** *(antiguo)* | `4.98°` / `4.89°` / `9.07°` | `4.08°` | `4.14°` | `2.96°` | `0.35` / `0.08` | `40.9%` | `48.7%` |
+| **`XVLA_Init5_10.6ep`** *(nuevo)* | **`2.21°` / `1.64°` / `3.16°`** | `1.46°` | **`1.37°`** | **`1.19°`** | **`0.28`** / `0.10` | **`33.3%`** | **`41.6%`** |
+
+* **Telemetría del Rollout Físico (`bendca61/eval-act-so101-red-block-blue-to-pink-v1`, `1,785` frames en `59.5 s`):** Frecuencia real sostenida en **`30.00 Hz`** (`dt p95 = 33.3 ms`). Sin embargo, el **rezago servo medio (`|action - observation.state|`) fue de `5.56°`** — dominado por **`gripper = 16.91°`** y **`shoulder_lift = 7.03°`**, causando que de **`7` cierres comandados por la red solo se materializaran `2` cierres físicos** — unido a que `ACT_v1_chunk100` solo asignaba **`10.5%`** de importancia a `cam_wrist` durante el agarre (`6.65×` dependencia cenital).
+
+### D. Conclusiones Experimentales Clave
+1. **X-VLA (0.9B) logra la fusión visuo-motora más equilibrada:** Al procesar ambas vistas (`image` + `image2`) dentro de Florence-2 y adaptar con 32 *soft prompts* + DiT de 24 capas, alcanza **el menor error global (`2.85°` en Bloque Rojo; `2.21°` en `Init-5`), menor error pre-grasp (`1.95°` / `1.37°`) y la mayor dependencia real de `cam_wrist` (`38.9%–39.7%` y `41.6%`)**, prácticamente eliminando el atajo cenital.
+2. **SmolVLA Mixto (11.84 ep) supera al Especialista VLM Descongelado en precisión puntual:** Descongelar SmolLM2 (`306.47M`) elevó ligeramente la atención de muñeca en tránsito (`29.9%` vs `23.1%`) y redujo la cola `p90` (`5.43°` vs `7.15°`), pero el modelo mixto con VLM congelado (`128` eps, `47K` frames) mostró **transferencia positiva multi-tarea** en el experto de *flow matching* (`step0: 1.60° vs 2.22°`, `pregrasp: 2.02° vs 2.36°`, `d2: 1.01 vs 1.73`).
+3. **Diffusion Policy (`DDIM-16`) requiere horizonte corto en despliegue (`n_action_steps=12..16`):** Presenta la trayectoria más suave sin filtrado (`d2 = 0.25` vs GT `0.24`), el mejor control distal (`1.32°`) y `32.5%` de peso en `cam_wrist`, pero acumula deriva si ejecuta los 32 pasos en abierto (`1.85°` en `k=1` $\to$ `3.44°` en `k=32`).
+4. **Suavizado Opción 1 (`w=5, k=10`) en `cli/_runtime.py`:** Reduce los saltos de frontera entre chunks en **~10×** en todas las familias (`2.23° -> 0.20°` en SmolVLA Mix; `2.07° -> 0.19°` en X-VLA) manteniendo fidelidad en el paso inicial.
+
+### E. Protocolo Rápido de Pruebas en Laboratorio (08:00 AM en RTX 5070)
+En la laptop `SinfonIA`, actualizar primero los repositorios (`git pull`) para traer los scripts con detección automática `UC599 -> UC684` (mesa limpia, bloque rojo *studs up* en zona azul):
+
+```bash
+# 1. Principal Bloque Rojo — X-VLA Especialista (mejor pre-grasp 1.95° y 39.7% cam_wrist):
+./scripts/run_red_block_blue_to_pink_xvla_5070.sh
+#    Variante cerrada (re-planificación cada 0.5 s / 15 frames):
+./scripts/run_red_block_blue_to_pink_xvla_5070.sh bendca61/xvla-so101-red-block-blue-to-pink --policy.n_action_steps=15
+
+# 2. A/B Bloque Rojo — SmolVLA Mixto (11.8 ep) vs. Unfrozen-VLM (16.2 ep):
+./scripts/run_red_block_blue_to_pink_smolvla_5070.sh blue pink "red block" bendca61/smolvla-so101-surface-transfer-and-red-block-mix --policy.n_action_steps=20
+./scripts/run_red_block_blue_to_pink_smolvla_vlm_5070.sh bendca61/smolvla-so101-red-block-blue-to-pink-vlm --policy.n_action_steps=20
+
+# 3. A/B Bloque Rojo — Diffusion Policy (DDIM-16) con horizonte corto:
+./scripts/run_red_block_blue_to_pink_diffusion_5070.sh bendca61/diffusion-so101-red-block-blue-to-pink --policy.n_action_steps=16
+
+# 4. Baseline ACT v2 (chunk=50):
+./scripts/run_red_block_blue_to_pink_act_5070.sh bendca61/act-so101-red-block-blue-to-pink --policy.n_action_steps=15
+
+# 5. Transferencia Multi-Objeto Enmascarada (GSAM Init-5 convergidos):
+./scripts/run_masked_color_transfer_xvla_5070.sh cup pink yellow
+./scripts/run_masked_color_transfer_smolvla_5070.sh cup pink yellow
+```
