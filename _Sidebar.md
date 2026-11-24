@@ -10,6 +10,7 @@
 * [Hardware y Configuración](Hardware-y-Configuracion)
 * [Entrenamiento RTX 5080 vs. PGX y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker)
 * [Despliegue RTX 5070, Diagnóstico y Bitácora](Despliegue-RTX-5070-Diagnostico-y-Bitacora)
+* [Handoff RTX 5080 -> Laptop 5070 (2026-11-24)](Handoff-RTX-5080-a-Laptop-RTX-5070-2026-11-24)
 
 ---
 
