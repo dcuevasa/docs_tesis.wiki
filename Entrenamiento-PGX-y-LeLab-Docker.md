@@ -202,6 +202,8 @@ Se ajustó desde `lerobot/smolvla_base` con [`08_train_smolvla_mixed_red_block.s
   * **Transferencia multi-objeto (`12` eps, `0..53`):** `005K`: `7.98°` (`d2: 4.04`) $\rightarrow$ `010K`: `6.57°` $\rightarrow$ `015K`: `5.82°` $\rightarrow$ `020K`: `4.56°` $\rightarrow$ `025K`: `4.84°` $\rightarrow$ `030K`: `4.48°` $\rightarrow$ **`035K`: `4.45°` media / `4.34°` mediana** (**`step0 L1: 1.18°`**, **`chunk_d2: 0.90`**, `gripper: 1.57°`)
 * **Repositorio HF Hub:** [`bendca61/smolvla-so101-surface-transfer-and-red-block-mix`](https://huggingface.co/bendca61/smolvla-so101-surface-transfer-and-red-block-mix) (`root` = `035000`, `sha: 721cfca29674c814f056f7df27ea28b7fc16ef1c`, más `checkpoints/005000`..`035000`)
 * **Script Despliegue 5070:** [`run_red_block_blue_to_pink_smolvla_5070.sh`](file:///home/dcuevas/Documentos/Tesis/lerobot-vision-detector/scripts/run_red_block_blue_to_pink_smolvla_5070.sh) (`--detector.enabled=false`)
+* **Descomposición exacta de parámetros de SmolVLA (`450.05M` totales / `99.88M` entrenables):** VLM congelado (`350.17M`: SigLIP `86.43M` + conector Pixel-Shuffle `11.80M` a `64` tokens/cámara + SmolLM2 `16` capas `204.63M` + `lm_head` `47.31M`) + Experto de Acción entrenable (`99.88M`: `lm_expert` `16` capas `d=720` `98.25M` con atención alternada *cross/self* cada `2` capas + `state_proj` `31.7K` + proyecciones acción/tiempo `1.60M`).
+* **Hallazgo de despliegue y ablación de cámaras:** Ver [Despliegue RTX 5070, Diagnóstico y Bitácora](Despliegue-RTX-5070-Diagnostico-y-Bitacora) para el suavizado Opción 1 en RTX 5070 (`ep 0 f=50`: `L1 2.32°`, `d2 0.49°`) y la ablación `cam_high` vs. `cam_wrist` (`2.7×`–`3.7×` mayor dependencia de `cam_high` en aproximación de agarre).
 
 ---
 

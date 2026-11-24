@@ -9,6 +9,7 @@
 * [Guía de Scripts](Guia-de-Scripts-Coffee)
 * [Hardware y Configuración](Hardware-y-Configuracion)
 * [Entrenamiento RTX 5080 vs. PGX y LeLab (Docker)](Entrenamiento-PGX-y-LeLab-Docker)
+* [Despliegue RTX 5070, Diagnóstico y Bitácora](Despliegue-RTX-5070-Diagnostico-y-Bitacora)
 
 ---
 

@@ -28,7 +28,7 @@ El sistema implementa una configuración complementaria de dos perspectivas visu
 | Sensor | Posición / Rol | Especificaciones | Identificador / Conexión |
 | :--- | :--- | :--- | :--- |
 | **Intel RealSense D435i** | **Cámara Cenital (`cam_high`):** Visión global de la mesa, el robot y el contexto general. | RGB + Profundidad activa IR<br>640x480 @ 30 FPS | Serial: `944622074682` |
-| **Arducam OV9281** | **Cámara de Muñeca (`cam_wrist`):** Visión de primer plano montada solidaria al gripper para aproximación fina y agarre. | Global Shutter / Baja Latencia<br>640x480 @ 30 FPS | V4L Path persistente en `/dev/v4l/by-id/` |
+| **Arducam `1080P Low Light UC684`** *(fallback `OV9281 UC599`)* | **Cámara de Muñeca (`cam_wrist`):** Visión de primer plano montada solidaria al gripper para aproximación fina y agarre. | RGB `640×480 @ 30 FPS`<br>Baja Latencia | V4L Path persistente en `/dev/v4l/by-id/` (`UC684` en laptop `SinfonIA`) |
 
 ### Integración de Profundidad en el Espacio de Observaciones
 A través de `So101PhysicalWrapper` (en [`lerobot_teleoperator_so101_ik`](https://github.com/SinfonIAUniandes/lerobot_teleoperator_so101_ik)):
