@@ -88,6 +88,7 @@ Para diagnosticar por qué la pinza se posiciona correctamente según `cam_high`
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **ACT v2 (`030000`)** | **`11.39°`** / `13.78°` | **`3.08°`** / `5.46°` | **`3.7×` más en `cam_high`** | `11.57°` | `4.72°` |
 | **SmolVLA (`035000`)** | **`9.28°`** / `11.37°` | **`3.38°`** / `6.06°` | **`2.7×` más en `cam_high`** | `8.93°` | `5.99°` |
+| **Diffusion (`030000`)** | **`10.35°`** / `19.78°` | **`4.37°`** / `13.62°` | **`2.4×` (mayor uso de `cam_wrist`)** | `9.17°` | `3.31°` |
 
 * *(Confirmado que `cam_wrist` entrega RGB sano: `min/max/mean = 0.00/0.97/0.53`, `R-G+G-B = 1.17`.)*
 * **Conclusión:** Ambos modelos aprenden un atajo visual hacia `cam_high + observation.state` (~80% del episodio `cam_wrist` solo ve fondo). Para forzar servovisual fino con `cam_wrist`: (1) reducir `--policy.n_action_steps` a `15–20` en inferencia, (2) evaluar **Diffusion Policy** con encoders ResNet18 + SpatialSoftmax separados por cámara (`09_train_diffusion_red_block.sh`), (3) aplicar *dropout* aleatorio de `cam_high` (~25–35%) y/o `RandomAffine` solo en `cam_high` + `--policy.train_expert_only=false` en futuros reentrenamientos, y (4) añadir `10–15` demos cortos de recuperación empezando `2–4 cm` descentrado.
@@ -113,4 +114,4 @@ Para diagnosticar por qué la pinza se posiciona correctamente según `cam_high`
 * **Pruebas físicas abiertas en SO-101 (mesa limpia, bloque rojo *studs up*):**
   1. **ACT `v2` (`6a9aca73...`, `chunk_size=50`)** con `--policy.n_action_steps=15` o `--policy.n_action_steps=1 --policy.temporal_ensemble_coeff=0.01`.
   2. **SmolVLA `11.84` ep (`035000`, `721cfca2...`)** con suavizado Opción 1 (`./scripts/run_red_block_blue_to_pink_smolvla_5070.sh`) y prueba A/B con `--policy.n_action_steps=20`.
-  3. **Diffusion Policy (`30K`, `DDIM 16 steps`)** en entrenamiento en RTX 5080 (`09_train_diffusion_red_block.sh`).
+  3. **Diffusion Policy (`030000`, `079d2db2...`, `DDIM 16 steps`, `chunk_d2=0.21`)** publicado en [`bendca61/diffusion-so101-red-block-blue-to-pink`](https://huggingface.co/bendca61/diffusion-so101-red-block-blue-to-pink) (`./scripts/run_red_block_blue_to_pink_diffusion_5070.sh`).
